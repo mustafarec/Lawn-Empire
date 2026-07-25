@@ -1,0 +1,13 @@
+{
+  "name": "LawnEmpire.Editor",
+  "rootNamespace": "LawnEmpire.Editor",
+  "references": [
+    "LawnEmpire.Runtime",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

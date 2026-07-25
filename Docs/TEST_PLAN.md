@@ -13,7 +13,14 @@ Keep lawn-job rules deterministic and testable while validating mobile interacti
 
 - Add an Edit Mode test with every new deterministic non-MonoBehaviour rule.
 - Keep test data small and explicit; no network, device, clock, or random dependency unless injected and controlled.
-- No test assembly or tests exist yet because no runtime logic exists.
+- Milestone 2 Edit Mode tests cover new/reset state, single and repeated cuts, progress, thresholds, bounds, rectangular regions, and invalid configuration.
+- The focused Play Mode test loads the generated prototype, completes the logical lawn, verifies input/UI completion state, restarts in place, and confirms the lawn returns to zero progress.
+
+Run the scene generator before the Play Mode suite:
+
+1. **Tools > Lawn Empire > Build Mowing Prototype**
+2. **Window > General > Test Runner**
+3. Run all Edit Mode tests, then all Play Mode tests.
 
 ## Manual verification matrix
 

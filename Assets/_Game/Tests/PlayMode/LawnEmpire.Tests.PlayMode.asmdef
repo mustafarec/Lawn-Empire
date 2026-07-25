@@ -1,0 +1,11 @@
+{
+  "name": "LawnEmpire.Tests.PlayMode",
+  "rootNamespace": "LawnEmpire.Tests.PlayMode",
+  "references": [
+    "LawnEmpire.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

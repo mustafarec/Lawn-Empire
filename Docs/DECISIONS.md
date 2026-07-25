@@ -57,3 +57,17 @@ Use this log for decisions that affect future implementation. Add the date, stat
 - **Context:** The vertical slice should validate mowing before business-scale systems.
 - **Decision:** Defer multiplayer, ads, IAP, backend, AI NPCs, DOTS/ECS, procedural cities, and live-ops.
 - **Consequence:** Add none of these systems without a scope decision.
+
+## ADR-008: Universal 3D URP bootstrap
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Decision:** Unity 6000.3.20f1 LTS and the Universal 3D URP template are the project foundation. Sample and tutorial content is excluded; gameplay implementation has not begun at this milestone.
+
+## ADR-009: Milestone 2 mowing prototype
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Context:** The first playable milestone must validate one-thumb mowing without committing to production vegetation or broader game systems.
+- **Decision:** Use a deterministic logical lawn grid, one combined placeholder grass mesh, Rigidbody mower movement, Input System keyboard/joystick adapters, and an idempotent Editor scene builder.
+- **Consequence:** The prototype supports 1,000+ cells without per-cell behaviours; production grass rendering remains replaceable after mobile profiling.

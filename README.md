@@ -2,14 +2,22 @@
 
 Mobile lawn-restoration game for Android and iOS, built with Unity 6.3 LTS and URP. The game is portrait-only (9:16), English-first, offline-first, and designed for one-thumb play.
 
-## Open or create the Unity project
+## Open the Unity project
 
-This repository currently contains the project foundation only; Unity project settings and scenes have deliberately not been generated.
+This is a Unity 6.3 LTS Universal 3D URP project. Add this repository folder in Unity Hub and open it; Unity will import the included `Packages/`, `ProjectSettings/`, and URP settings assets.
 
-1. In Unity Hub, create a **Universal 3D** (not **Universal 3D sample**) Unity 6.3 LTS project in an empty temporary folder. This template installs and configures URP.
-2. Close Unity, then copy the generated `Assets/`, `Packages/`, and `ProjectSettings/` folders into this repository. Merge `Assets/` without replacing `Assets/_Game`; retain the template's URP settings assets because project settings reference them.
-3. Add this repository folder in Unity Hub and open it. In **Edit > Project Settings > Graphics**, verify that a URP asset is assigned; do not replace it. In **Player > Resolution and Presentation**, set Default Orientation to Portrait, and select a 9:16 Game view aspect.
-4. Do not create Boot, MainMenu, or Prototype_Mowing in this setup step. Install only the packages approved in [Docs/TECHNICAL_PLAN.md](Docs/TECHNICAL_PLAN.md) when their implementation begins; package versions must be selected by Unity 6.3's Package Manager compatibility view.
+The project is portrait-only. Milestone 2 contains only the generated `Prototype_Mowing` technical prototype; Boot, MainMenu, progression, and production content remain out of scope.
+
+## Mowing prototype
+
+1. In Unity, run **Tools > Lawn Empire > Build Mowing Prototype**. The command safely creates or refreshes `Assets/_Game/Scenes/Prototype_Mowing.unity`, required configuration assets, placeholder materials, UI, and Build Settings entry.
+2. Open `Prototype_Mowing` and enter Play Mode.
+3. Move with **WASD**, the **arrow keys**, or the lower-left virtual joystick. Crossing uncut grass increases the percentage; the prototype completes at 90% by default.
+4. Use the completion panel's **Restart** button to reset the lawn and mower without reloading the scene.
+
+Designer-facing values live in `Assets/_Game/Data/Prototype`: lawn dimensions/cell size/completion threshold, mower speed/acceleration/cutting width, camera framing, and feedback rate limits. The prototype remains functional when no audio clip or haptic implementation is assigned.
+
+Run Edit Mode and Play Mode tests from **Window > General > Test Runner**. The Edit Mode suite validates deterministic lawn state; the Play Mode test validates generated scene completion and restart wiring.
 
 ## Build
 
