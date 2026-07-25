@@ -1,0 +1,59 @@
+# Architecture Decision Log
+
+Use this log for decisions that affect future implementation. Add the date, status, context, decision, and consequence; do not rewrite history when a decision changes.
+
+## ADR-001: Unity 6.3 LTS with URP
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Context:** Lawn Empire targets current Android and iOS hardware with stylized 3D yards.
+- **Decision:** Use Unity 6.3 LTS and URP.
+- **Consequence:** Rendering features and package choices must remain compatible with this editor baseline; no HDRP work is planned.
+
+## ADR-002: Portrait, one-thumb, offline-first baseline
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Context:** The game is hybrid-casual and intended for short mobile sessions.
+- **Decision:** Ship the first experience in English, portrait 9:16, with touch-first one-thumb control and no required network connection.
+- **Consequence:** Gameplay and UI must work in offline conditions and respect portrait safe areas.
+
+## ADR-003: Small domain-oriented codebase
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Context:** The first vertical slice is small but must grow without mixing UI, input, and game rules.
+- **Decision:** Organize runtime code by lawn, tools, jobs, player, input, services, UI, and utilities. Use plain C# rules plus MonoBehaviour adapters; use ScriptableObjects for configurable content.
+- **Consequence:** No blanket singleton architecture, service locator, ECS, or speculative framework will be introduced.
+
+## ADR-004: Scene creation stays in the Unity Editor
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Context:** Unity scene and prefab YAML are fragile to manual edits.
+- **Decision:** Document Boot, MainMenu, and Prototype_Mowing now; create their assets later through the Unity Editor or an Editor script.
+- **Consequence:** This foundation contains no `.unity` or `.prefab` assets.
+
+## ADR-005: Use official packages selectively
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Context:** Touch input, tests, camera work, and mobile performance may need Unity packages.
+- **Decision:** Install Input System before input work; defer Cinemachine and Adaptive Performance until their needs are proven. Do not install third-party packages without a new decision.
+- **Consequence:** Package versions are verified in Unity 6.3 Package Manager when installed, not guessed in documentation.
+
+## ADR-006: Track binary assets in Git LFS
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Context:** Source art, 3D, audio, video, and Unity packages are large binary files with poor normal-Git diffs.
+- **Decision:** Track the binary extensions in `.gitattributes` with Git LFS before the first such asset is committed.
+- **Consequence:** Contributors need Git LFS installed; YAML and source files stay in normal Git.
+
+## ADR-007: Explicitly deferred systems
+
+- **Date:** 2026-07-25
+- **Status:** Accepted
+- **Context:** The vertical slice should validate mowing before business-scale systems.
+- **Decision:** Defer multiplayer, ads, IAP, backend, AI NPCs, DOTS/ECS, procedural cities, and live-ops.
+- **Consequence:** Add none of these systems without a scope decision.
