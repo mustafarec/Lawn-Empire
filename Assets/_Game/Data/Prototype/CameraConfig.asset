@@ -21,3 +21,5 @@ MonoBehaviour:
   framingHalfExtents: {x: 2.55, y: 4.3}
   completionOrthographicSize: 10.8
   completionRevealDelay: 0.7
+  completionBumpStrength: 0.012
+  completionBumpDuration: 0.055

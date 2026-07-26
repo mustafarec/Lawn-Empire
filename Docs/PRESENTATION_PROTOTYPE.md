@@ -25,7 +25,7 @@ PrototypeUI
         `-- CompletionCard
             |-- Title
             |-- FinalPercentage
-            |-- Stars/Star1..Star3
+            |-- CompletionBadge/Label (Job Complete)
             `-- MowAgainButton
 ```
 
@@ -46,7 +46,7 @@ The mask is created once with bilinear filtering. A successful cut changes only 
 
 `IsometricFollowCamera` remains an orthographic follow camera. Its configurable focus blends the mower and lawn centre, adds forward visibility, and clamps the result within portrait framing bounds. This prevents edge mowing from pulling the view into empty background while keeping the mower below visual centre.
 
-At the configured completion threshold, `PrototypeGameFlow` disables movement/cutting, completes remaining logical cells in one bounded cleanup pass, animates the displayed progress to 100% with unscaled time, and requests a whole-yard camera overview. The completion card appears only after the completed yard has been visible for the configured delay. The completion event, panel, and camera overview activate once per run. Restart resets the logical lawn, the existing mask, UI, mower, and camera state.
+The prototype's default completion threshold is 97%. At that threshold, `PrototypeGameFlow` disables movement/cutting, completes the final logical cells in one bounded cleanup pass, animates the displayed progress to 100% with unscaled time, and requests a whole-yard camera overview. The completion card appears only after the completed yard has been visible for the configured delay. The completion event, panel, and camera overview activate once per run. Restart resets the logical lawn, the existing mask, UI, mower, and camera state.
 
 ## Procedural mower
 
@@ -80,7 +80,7 @@ The primitives use shared warm wall, concrete, asphalt, soil, cream, shrub, oran
 
 - The mower, house, street furniture, fence, flowers, shrubs, and neighbouring silhouettes remain primitive placeholders.
 - UI still uses Unity's built-in font and skin sprites; authored localizable typography and production UI sprites are later replacements.
-- Stars are presentation-only and have no reward or economy meaning.
+- The neutral `Job Complete` badge is not a job-rating system. Real three-star scoring is deferred to the vertical slice, where it will use real job metrics.
 - Grass is a low-cost shader surface, not production vegetation; it has no authored blades, wind, or terrain blending.
 - No authored audio clip is assigned, and haptics remain the safe no-op fallback.
 - Subjective polish, shadow quality, safe areas, touch feel, thermal behaviour, and sustained frame rate require real-device review.
@@ -93,7 +93,11 @@ The portrait follow camera keeps its mower/lawn-centre blend but uses tighter fr
 
 The directional light is higher and uses restrained soft shadows. Mower and decorative environment renderers do not cast real-time shadows; `PushMower/BlobShadow` is the sole mower contact cue. This avoids long shadows over the lawn without adding a post-processing or screen-space shadow feature.
 
-`TopHUD` now has its own `CanvasGroup`; `PrototypeUIController` hides it and the existing joystick presentation as completion begins, then restores both on restart. The joystick remains the same input source. The completion card uses larger gold star badges with a stronger built-in unscaled sequential bounce, a warmer rounded card, and a larger action button; it still carries no reward meaning.
+`TopHUD` now has its own `CanvasGroup`; `PrototypeUIController` hides it and the existing joystick presentation as completion begins, then restores both on restart. The joystick remains the same input source. The completion card keeps its warm rounded card and larger action button, but uses one neutral `Job Complete` badge rather than automatically awarding stars.
+
+## Milestone 2.6 feel correction
+
+Successful normal cut batches retain their particles, optional audio, no-op haptic fallback, and local mower-body response, but intentionally do not shake the camera. The only optional camera bump is a short, bounded completion cue; it can be configured to zero. The 97% threshold leaves at most the final 3% for the existing logical cleanup, so the 100% completion result is never text-only.
 
 ## Exact 1080x1920 screenshot review
 
@@ -103,5 +107,5 @@ The directional light is higher and uses restrained soft shadows. Mower and deco
 4. At 100% zoom, check that logical cells do not read as a checkerboard and cut edges are softened without making mowing paths ambiguous.
 5. Check mower silhouette, wheel/handle separation, blob shadow, front direction, lawn bounds, house share of frame, street/sidewalk/driveway connection, and absence of empty grey dominance.
 6. Check that normal play keeps outside-yard context below roughly one quarter of the frame, that the lawn remains readable beside the house without long black shadows, and that no blue fallback region appears at the lower edge.
-7. Check HUD padding, thicker progress bar, pause icon, idle/active joystick opacity, completion hierarchy, sequential stars, and all safe-area edges. At completion, verify the HUD and joystick disappear before the card; tap Mow Again and verify both return at once.
+7. Check HUD padding, thicker progress bar, pause icon, idle/active joystick opacity, neutral completion badge, and all safe-area edges. During normal mowing, verify the camera remains calm while the mower body and grass particles still respond. At completion, verify the HUD and joystick disappear before the card; tap Mow Again and verify both return at once.
 8. Repeat on at least one notched Android device and one iOS device. Record screenshots and Unity Profiler observations; automated tests do not certify subjective visual quality.

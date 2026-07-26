@@ -13,7 +13,5 @@ MonoBehaviour:
   m_Name: FeedbackConfig
   m_EditorClassIdentifier: LawnEmpire.Runtime::LawnEmpire.Data.FeedbackConfig
   minimumInterval: 0.08
-  cameraBumpStrength: 0.04
-  cameraBumpDuration: 0.08
   mowingClip: {fileID: 0}
   hapticsEnabled: 0

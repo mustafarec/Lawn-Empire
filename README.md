@@ -6,13 +6,13 @@ Mobile lawn-restoration game for Android and iOS, built with Unity 6.3 LTS and U
 
 This is a Unity 6.3 LTS Universal 3D URP project. Add this repository folder in Unity Hub and open it; Unity will import the included `Packages/`, `ProjectSettings/`, and URP settings assets.
 
-The project is portrait-only. Milestone 2.5 contains only the generated `Prototype_Mowing` presentation prototype; Boot, MainMenu, progression, and production content remain out of scope.
+The project is portrait-only. Milestone 2.6 contains only the generated `Prototype_Mowing` feel-corrected prototype; Boot, MainMenu, progression, and production content remain out of scope.
 
 ## Mowing prototype
 
 1. In Unity, run **Tools > Lawn Empire > Build Mowing Prototype**. The command safely creates or refreshes `Assets/_Game/Scenes/Prototype_Mowing.unity`, required configuration assets, shared placeholder materials, portrait UI, procedural mower, suburban environment, and Build Settings entry.
 2. Open `Prototype_Mowing` and enter Play Mode.
-3. Move with **WASD**, the **arrow keys**, or the lower-left virtual joystick. Crossing uncut grass increases the percentage; at the configurable 90% default threshold a short cleanup/overview presentation resolves the logical lawn to 100%.
+3. Move with **WASD**, the **arrow keys**, or the lower-left virtual joystick. Crossing uncut grass increases the percentage; at the configurable 97% default threshold a short logical cleanup/overview presentation resolves the lawn to 100%.
 4. Use the completion panel's **Mow Again** button to reset the lawn and mower without reloading the scene.
 
 Designer-facing values live in `Assets/_Game/Data/Prototype`: lawn dimensions/cell size/completion threshold, mower speed/acceleration/cutting width, camera framing, and feedback rate limits. Development diagnostics are hidden by default but remain available through `PrototypeDebugPanel.enabledForDevelopment`. The prototype remains functional when no audio clip or haptic implementation is assigned.

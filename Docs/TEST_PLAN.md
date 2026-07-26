@@ -15,8 +15,8 @@ Keep lawn-job rules deterministic and testable while validating mobile interacti
 - Keep test data small and explicit; no network, device, clock, or random dependency unless injected and controlled.
 - Milestone 2 Edit Mode tests cover new/reset state, single and repeated cuts, progress, thresholds, bounds, rectangular regions, and invalid configuration.
 - Play Mode coverage loads the generated prototype, validates presentation references and hierarchy, verifies the reusable cut mask initializes/updates/resets in place, completes the logical lawn, invokes the **Mow Again** button, and confirms the lawn returns to zero progress.
-- Completion regression coverage reaches the configurable threshold, verifies the cleanup makes every logical cell cut, waits for the unscaled overview delay, and requires exactly one completion event, one camera activation, and a visible 100% result.
-- Camera/joystick coverage checks clamped follow focus plus preserved joystick movement with lower idle and higher active opacity.
+- Completion regression coverage verifies the 97% default does not complete early, reaches the configurable threshold, makes every logical cell cut through cleanup, waits for the unscaled overview delay, and requires exactly one completion event, one camera activation, and a visible 100% result.
+- Camera/joystick coverage checks clamped follow focus, calm normal cut feedback, bounded optional completion feedback, and preserved joystick movement with lower idle and higher active opacity.
 - Automation also completes the yard twice through the virtual joystick, performs 25 in-place restarts, validates boundary cuts and optional feedback, and checks that transform, renderer, feedback, UI, and input object counts do not grow.
 - Builder validation checks one required root/component set, portrait orientation, shared materials, hidden initial completion/debug states, mower/environment hierarchy, and exactly one EventSystem. Run the two-run command-line builder validation before accepting builder changes.
 

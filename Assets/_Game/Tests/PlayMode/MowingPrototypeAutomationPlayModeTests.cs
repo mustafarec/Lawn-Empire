@@ -184,11 +184,12 @@ namespace LawnEmpire.Tests.PlayMode
             int completionEvents = 0;
             context.Flow.CompletionPresented += () => completionEvents++;
 
+            Assert.That(context.Lawn.Config.CompletionThreshold, Is.EqualTo(0.97f).Within(0.0001f));
             int targetCutCells = Mathf.CeilToInt(context.Lawn.Grid.TotalCells * context.Lawn.Config.CompletionThreshold);
             int newlyCut = 0;
-            for (int z = 0; z < context.Lawn.Grid.LengthCells && newlyCut < targetCutCells; z++)
+            for (int z = 0; z < context.Lawn.Grid.LengthCells && newlyCut < targetCutCells - 1; z++)
             {
-                for (int x = 0; x < context.Lawn.Grid.WidthCells && newlyCut < targetCutCells; x++)
+                for (int x = 0; x < context.Lawn.Grid.WidthCells && newlyCut < targetCutCells - 1; x++)
                 {
                     if (context.Lawn.TryCutCell(x, z, out _))
                     {
@@ -198,6 +199,24 @@ namespace LawnEmpire.Tests.PlayMode
             }
 
             context.Lawn.CommitCutBatch(newlyCut);
+            Assert.That(context.Flow.State, Is.EqualTo(PrototypeState.Playing));
+            Assert.That(context.Mower.InputEnabled, Is.True);
+
+            bool reachedThreshold = false;
+            for (int z = 0; z < context.Lawn.Grid.LengthCells && !reachedThreshold; z++)
+            {
+                for (int x = 0; x < context.Lawn.Grid.WidthCells; x++)
+                {
+                    if (context.Lawn.TryCutCell(x, z, out _))
+                    {
+                        context.Lawn.CommitCutBatch(1);
+                        reachedThreshold = true;
+                        break;
+                    }
+                }
+            }
+
+            Assert.That(reachedThreshold, Is.True);
             Assert.That(context.Flow.State, Is.EqualTo(PrototypeState.Completing));
             Assert.That(context.Mower.InputEnabled, Is.False);
             float completionTimeout = Time.realtimeSinceStartup + 3f;
@@ -216,12 +235,30 @@ namespace LawnEmpire.Tests.PlayMode
             Assert.That(completionEvents, Is.EqualTo(1));
             Assert.That(followCamera.CompletionOverviewActive, Is.True);
             Assert.That(followCamera.CompletionActivationCount, Is.EqualTo(1));
+            Assert.That(followCamera.CompletionBumpStrength, Is.InRange(0f, 0.04f));
+            Assert.That(followCamera.CompletionBumpDuration, Is.InRange(0.01f, 0.12f));
+            Assert.That(followCamera.IsFeedbackActive, Is.False);
 
             context.Lawn.CommitCutBatch(0);
             yield return null;
             Assert.That(context.Flow.CompletionPresentationCount, Is.EqualTo(1));
             Assert.That(completionEvents, Is.EqualTo(1));
             Assert.That(followCamera.CompletionActivationCount, Is.EqualTo(1));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator NormalCutFeedbackDoesNotShakeTheCamera()
+        {
+            yield return LoadPrototype();
+            PrototypeContext context = CreateContext();
+            IsometricFollowCamera followCamera = RequireSingle<IsometricFollowCamera>();
+            MowerCutDetector detector = RequireSingle<MowerCutDetector>();
+
+            Assert.That(followCamera.IsFeedbackActive, Is.False);
+            Assert.That(detector.CutAt(context.Lawn.GetCellWorldCenter(2, 2)), Is.GreaterThan(0));
+            yield return null;
+            Assert.That(followCamera.IsFeedbackActive, Is.False);
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -263,6 +300,7 @@ namespace LawnEmpire.Tests.PlayMode
 
             Assert.That(ui.IsConfigured, Is.True);
             Assert.That(ui.IsCompletionVisible, Is.False);
+            Assert.That(ui.CompletionBadgeText.text, Is.EqualTo("Job Complete"));
             Assert.That(debug.IsConfigured, Is.True);
             Assert.That(debug.EnabledForDevelopment, Is.False);
             Assert.That(debug.gameObject.activeSelf, Is.False);
@@ -280,6 +318,14 @@ namespace LawnEmpire.Tests.PlayMode
             Transform pause = RequireChild(topHud, "PausePlaceholder");
             RequireChild(pause, "PauseBarLeft");
             RequireChild(pause, "PauseBarRight");
+
+            Transform completionCard = RequireChild(root.transform, "PrototypeUI/CompletionOverlay/CompletionSafeArea/CompletionCard");
+            Assert.That(ui.CompletionBadgeText.transform, Is.EqualTo(RequireChild(completionCard, "CompletionBadge/Label")));
+            Assert.That(completionCard.Find("Stars"), Is.Null);
+            foreach (Transform item in completionCard.GetComponentsInChildren<Transform>(true))
+            {
+                Assert.That(item.name.StartsWith("Star"), Is.False, "Automatic star presentation must not remain in the prototype.");
+            }
 
             RectTransform joystickRect = joystick.GetComponent<RectTransform>();
             RectTransform joystickHandle = RequireChild(joystickRect, "Handle").GetComponent<RectTransform>();
@@ -432,10 +478,10 @@ namespace LawnEmpire.Tests.PlayMode
 
         private static IEnumerator MowToCompletion(PrototypeContext context, AutomationJoystickDriver driver, RunObservation observation)
         {
-            const float side = 4.9f;
-            const float minZ = -7.8f;
-            const float maxZ = 7.8f;
-            const int rows = 17;
+            const float side = 5.2f;
+            const float minZ = -8.2f;
+            const float maxZ = 8.2f;
+            const int rows = 21;
 
             yield return DriveTo(context, driver, observation, new Vector3(-side, context.Mower.transform.position.y, minZ));
             for (int row = 0; row < rows && context.Flow.State == PrototypeState.Playing; row++)

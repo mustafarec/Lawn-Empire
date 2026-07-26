@@ -8,21 +8,18 @@ namespace LawnEmpire.Services
         [SerializeField] private FeedbackConfig config;
         [SerializeField] private ParticleSystem cutParticles;
         [SerializeField] private AudioSource audioSource;
-        [SerializeField] private MonoBehaviour cameraFeedbackSource;
 
         private IAudioFeedback _audio;
         private IHapticFeedback _haptics;
-        private ICameraFeedback _camera;
         private float _nextFeedbackTime;
 
         public bool IsConfigured => config != null;
 
-        public void Configure(FeedbackConfig feedbackConfig, ParticleSystem particles, AudioSource source, MonoBehaviour cameraFeedback)
+        public void Configure(FeedbackConfig feedbackConfig, ParticleSystem particles, AudioSource source)
         {
             config = feedbackConfig;
             cutParticles = particles;
             audioSource = source;
-            cameraFeedbackSource = cameraFeedback;
         }
 
         private void Awake()
@@ -36,7 +33,6 @@ namespace LawnEmpire.Services
 
             _audio = new OptionalAudioFeedback(audioSource, config.MowingClip);
             _haptics = new NoOpHapticFeedback();
-            _camera = cameraFeedbackSource as ICameraFeedback;
         }
 
         public void ReportCut(int newlyCutCells, Vector3 worldPosition)
@@ -59,7 +55,6 @@ namespace LawnEmpire.Services
                 _haptics.PlayLightImpact();
             }
 
-            _camera?.Bump(config.CameraBumpStrength, config.CameraBumpDuration);
         }
 
         public void ResetFeedback()
@@ -71,7 +66,6 @@ namespace LawnEmpire.Services
             }
 
             _audio?.ResetFeedback();
-            _camera?.ResetFeedback();
         }
     }
 }

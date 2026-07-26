@@ -15,7 +15,7 @@ namespace LawnEmpire.UI
         [SerializeField] private Button restartButton;
         [SerializeField] private CanvasGroup completionCanvasGroup;
         [SerializeField] private RectTransform completionCard;
-        [SerializeField] private CanvasGroup[] completionStars;
+        [SerializeField] private Text completionBadgeText;
         [SerializeField] private CanvasGroup gameplayHudCanvasGroup;
         [SerializeField] private VirtualJoystickInputSource joystick;
 
@@ -31,9 +31,7 @@ namespace LawnEmpire.UI
             restartButton != null &&
             completionCanvasGroup != null &&
             completionCard != null &&
-            completionStars != null &&
-            completionStars.Length == 3 &&
-            Array.TrueForAll(completionStars, star => star != null) &&
+            completionBadgeText != null &&
             gameplayHudCanvasGroup != null &&
             joystick != null;
         public bool IsCompletionVisible => completionPanel != null && completionPanel.activeSelf;
@@ -42,6 +40,7 @@ namespace LawnEmpire.UI
         public Text ProgressText => progressText;
         public Image ProgressFill => progressFill;
         public Text CompletionPercentageText => completionPercentageText;
+        public Text CompletionBadgeText => completionBadgeText;
         public bool IsGameplayPresentationVisible =>
             gameplayHudCanvasGroup != null &&
             gameplayHudCanvasGroup.alpha > 0.001f &&
@@ -56,7 +55,7 @@ namespace LawnEmpire.UI
             Button restart,
             CanvasGroup canvasGroup,
             RectTransform card,
-            CanvasGroup[] stars,
+            Text badge,
             CanvasGroup hudCanvasGroup,
             VirtualJoystickInputSource virtualJoystick)
         {
@@ -67,7 +66,7 @@ namespace LawnEmpire.UI
             restartButton = restart;
             completionCanvasGroup = canvasGroup;
             completionCard = card;
-            completionStars = stars;
+            completionBadgeText = badge;
             gameplayHudCanvasGroup = hudCanvasGroup;
             joystick = virtualJoystick;
         }
@@ -116,7 +115,6 @@ namespace LawnEmpire.UI
                 completionPanel.SetActive(false);
                 completionCanvasGroup.alpha = 0f;
                 completionCard.localScale = Vector3.one;
-                ResetStars();
                 return;
             }
 
@@ -144,11 +142,9 @@ namespace LawnEmpire.UI
         private IEnumerator AnimateCompletion()
         {
             const float cardDuration = 0.24f;
-            const float starDuration = 0.17f;
             float elapsed = 0f;
             completionCanvasGroup.alpha = 0f;
             completionCard.localScale = Vector3.one * 0.94f;
-            ResetStars();
 
             while (elapsed < cardDuration)
             {
@@ -162,43 +158,7 @@ namespace LawnEmpire.UI
             completionCanvasGroup.alpha = 1f;
             completionCard.localScale = Vector3.one;
 
-            foreach (CanvasGroup star in completionStars)
-            {
-                elapsed = 0f;
-                while (elapsed < starDuration)
-                {
-                    elapsed += Time.unscaledDeltaTime;
-                    float progress = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / starDuration));
-                    star.alpha = progress;
-                    float bounce = Mathf.Sin(progress * Mathf.PI) * 0.12f;
-                    star.transform.localScale = Vector3.one * (Mathf.Lerp(0.58f, 1f, progress) + bounce);
-                    yield return null;
-                }
-
-                star.alpha = 1f;
-                star.transform.localScale = Vector3.one;
-            }
-
             _completionAnimation = null;
-        }
-
-        private void ResetStars()
-        {
-            if (completionStars == null)
-            {
-                return;
-            }
-
-            foreach (CanvasGroup star in completionStars)
-            {
-                if (star == null)
-                {
-                    continue;
-                }
-
-                star.alpha = 0f;
-                star.transform.localScale = Vector3.one * 0.58f;
-            }
         }
     }
 }

@@ -106,7 +106,7 @@ namespace LawnEmpire.Editor
             MowerConfig mowerConfig = GetOrCreateAsset<MowerConfig>($"{DataFolder}/MowerConfig.asset");
             CameraConfig cameraConfig = GetOrCreateAsset<CameraConfig>($"{DataFolder}/CameraConfig.asset");
             FeedbackConfig feedbackConfig = GetOrCreateAsset<FeedbackConfig>($"{DataFolder}/FeedbackConfig.asset");
-            UpgradePresentationDefaults(lawnConfig, cameraConfig, feedbackConfig);
+            UpgradePresentationDefaults(lawnConfig, cameraConfig);
 
             Shader litShader = RequireShader("Universal Render Pipeline/Lit");
             Shader particleShader = RequireShader("Universal Render Pipeline/Particles/Unlit");
@@ -518,7 +518,7 @@ namespace LawnEmpire.Editor
             particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             MowingFeedbackController feedback = feedbackObject.AddComponent<MowingFeedbackController>();
-            feedback.Configure(config, particles, audioSource, camera);
+            feedback.Configure(config, particles, audioSource);
             MarkDirty(audioSource, particles, feedback);
             return feedback;
         }
@@ -539,7 +539,6 @@ namespace LawnEmpire.Editor
             Color green = new Color(0.2f, 0.62f, 0.28f, 1f);
             Color cream = new Color(0.98f, 0.93f, 0.81f, 1f);
             Color orange = new Color(0.95f, 0.36f, 0.08f, 1f);
-            Color gold = new Color(1f, 0.68f, 0.12f, 1f);
 
             GameObject canvasObject = new GameObject("PrototypeUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(parent, false);
@@ -672,20 +671,15 @@ namespace LawnEmpire.Editor
             completionPercentage.fontStyle = FontStyle.Bold;
             SetStretch(completionPercentage.rectTransform, new Vector2(0.05f, 0.57f), new Vector2(0.95f, 0.75f), Vector2.zero, Vector2.zero);
 
-            RectTransform stars = CreateRect("Stars", completionCard, new Vector2(0.14f, 0.34f), new Vector2(0.86f, 0.56f), Vector2.zero, Vector2.zero);
-            CanvasGroup[] starGroups = new CanvasGroup[3];
-            for (int index = 0; index < 3; index++)
-            {
-                RectTransform star = CreateRect($"Star{index + 1}", stars, new Vector2(index / 3f, 0f), new Vector2((index + 1f) / 3f, 1f), new Vector2(12f, 0f), new Vector2(-12f, 0f));
-                Image starBackground = star.gameObject.AddComponent<Image>();
-                starBackground.sprite = circleSprite;
-                starBackground.color = new Color(gold.r, gold.g, gold.b, 0.3f);
-                Text starGlyph = CreateText("Glyph", star, font, "\u2605", 82, TextAnchor.MiddleCenter);
-                starGlyph.color = gold;
-                SetStretch(starGlyph.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                starGroups[index] = star.gameObject.AddComponent<CanvasGroup>();
-                starGroups[index].alpha = 0f;
-            }
+            RectTransform completionBadge = CreateRect("CompletionBadge", completionCard, new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.54f), Vector2.zero, Vector2.zero);
+            Image badgeBackground = completionBadge.gameObject.AddComponent<Image>();
+            badgeBackground.sprite = roundedSprite;
+            badgeBackground.type = Image.Type.Sliced;
+            badgeBackground.color = new Color(green.r, green.g, green.b, 0.16f);
+            Text badgeText = CreateText("Label", completionBadge, font, "Job Complete", 36, TextAnchor.MiddleCenter);
+            badgeText.color = forest;
+            badgeText.fontStyle = FontStyle.Bold;
+            SetStretch(badgeText.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 0f), new Vector2(-12f, 0f));
 
             RectTransform restartRect = CreateRect("MowAgainButton", completionCard, new Vector2(0.12f, 0.08f), new Vector2(0.88f, 0.28f), Vector2.zero, Vector2.zero);
             Image restartImage = restartRect.gameObject.AddComponent<Image>();
@@ -699,7 +693,7 @@ namespace LawnEmpire.Editor
             restartLabel.fontStyle = FontStyle.Bold;
 
             ui = canvasObject.AddComponent<PrototypeUIController>();
-            ui.Configure(progressText, fill, completionPanel.gameObject, completionPercentage, restartButton, completionCanvasGroup, completionCard, starGroups, topHudCanvasGroup, joystick);
+            ui.Configure(progressText, fill, completionPanel.gameObject, completionPercentage, restartButton, completionCanvasGroup, completionCard, badgeText, topHudCanvasGroup, joystick);
             completionPanel.gameObject.SetActive(false);
 
             eventSystem = EnsureEventSystem(parent);
@@ -950,14 +944,26 @@ namespace LawnEmpire.Editor
 
         private static void UpgradePresentationDefaults(
             LawnPrototypeConfig lawnConfig,
-            CameraConfig cameraConfig,
-            FeedbackConfig feedbackConfig)
+            CameraConfig cameraConfig)
         {
             SerializedObject lawn = new SerializedObject(lawnConfig);
             SerializedProperty density = lawn.FindProperty("visualDensity");
+            SerializedProperty completionThreshold = lawn.FindProperty("completionThreshold");
+            bool lawnChanged = false;
             if (Mathf.Approximately(density.floatValue, 0.92f))
             {
                 density.floatValue = 0.995f;
+                lawnChanged = true;
+            }
+
+            if (Mathf.Approximately(completionThreshold.floatValue, 0.9f))
+            {
+                completionThreshold.floatValue = 0.97f;
+                lawnChanged = true;
+            }
+
+            if (lawnChanged)
+            {
                 lawn.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -977,13 +983,6 @@ namespace LawnEmpire.Editor
                 camera.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            SerializedObject feedback = new SerializedObject(feedbackConfig);
-            bool feedbackChanged = UpgradeFloat(feedback.FindProperty("cameraBumpStrength"), 0.08f, 0.04f);
-            feedbackChanged |= UpgradeFloat(feedback.FindProperty("cameraBumpDuration"), 0.1f, 0.08f);
-            if (feedbackChanged)
-            {
-                feedback.ApplyModifiedPropertiesWithoutUndo();
-            }
         }
 
         private static bool UpgradeVector(SerializedProperty property, Vector3 previousDefault, Vector3 presentationDefault)
@@ -1141,6 +1140,13 @@ namespace LawnEmpire.Editor
                 throw new InvalidOperationException($"Prototype scene has missing required references: {string.Join(", ", missing)}.");
             }
 
+            if (!Mathf.Approximately(lawn.Config.CompletionThreshold, 0.97f) ||
+                camera.CompletionBumpStrength > 0.04f ||
+                camera.CompletionBumpDuration > 0.12f)
+            {
+                throw new InvalidOperationException("Prototype completion threshold or bounded camera feedback configuration is invalid.");
+            }
+
             Transform topHud = RequireChild(root.transform, "PrototypeUI/SafeArea/TopHUD");
             Transform progressBar = RequireChild(topHud, "ProgressBar/Fill");
             Transform settingsPlaceholder = RequireChild(topHud, "PausePlaceholder");
@@ -1150,13 +1156,29 @@ namespace LawnEmpire.Editor
             Transform joystickHandle = RequireChild(joystickRoot, "Handle");
             Transform completionOverlay = RequireChild(root.transform, "PrototypeUI/CompletionOverlay");
             Transform mowAgainButton = RequireChild(completionOverlay, "CompletionSafeArea/CompletionCard/MowAgainButton");
+            Transform completionBadge = RequireChild(completionOverlay, "CompletionSafeArea/CompletionCard/CompletionBadge");
 
             if (ui.ProgressText.transform.parent != topHud ||
                 ui.ProgressFill.transform != progressBar ||
                 ui.RestartButton.transform != mowAgainButton ||
+                ui.CompletionBadgeText.transform != RequireChild(completionBadge, "Label") ||
                 ui.CompletionPanel.transform != completionOverlay)
             {
                 throw new InvalidOperationException("Prototype HUD serialized references do not match the required presentation hierarchy.");
+            }
+
+            if (ui.CompletionBadgeText.text != "Job Complete" ||
+                completionOverlay.Find("CompletionSafeArea/CompletionCard/Stars") != null)
+            {
+                throw new InvalidOperationException("Prototype completion presentation requires one neutral completion badge and no automatic stars.");
+            }
+
+            foreach (Transform item in completionOverlay.GetComponentsInChildren<Transform>(true))
+            {
+                if (item.name.StartsWith("Star", StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException("Prototype completion presentation contains a stale automatic star object.");
+                }
             }
 
             if (settingsPlaceholder.GetComponent<Image>() == null ||

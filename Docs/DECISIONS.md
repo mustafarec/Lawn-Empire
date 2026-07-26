@@ -95,3 +95,11 @@ Use this log for decisions that affect future implementation. Add the date, stat
 - **Context:** Final portrait screenshots still showed overlong shadows, insufficient grass separation, loose edge framing, and visible gameplay controls beneath completion.
 - **Decision:** Use higher restrained soft directional lighting with no presentation real-time casters, retain BlobShadow for mower contact, increase the existing shader colour separation, tighten the existing camera configuration, and hide the existing HUD/joystick presentation through their current UI boundary during completion.
 - **Consequence:** No package, new rendering system, input path, or gameplay rule is introduced. The builder does not force `AssetDatabase.Refresh()` after its own saves because directly created assets are already available, reducing unnecessary import requests during Editor reload windows.
+
+## ADR-013: Milestone 2.6 final feel correction
+
+- **Date:** 2026-07-26
+- **Status:** Accepted
+- **Context:** Normal mowing camera shake, a 90% completion threshold, and automatic stars made the prototype feel unstable and implied a rating system that does not exist.
+- **Decision:** Remove camera shake from normal cut feedback, use a configurable 97% logical threshold with existing cleanup-to-100, and replace stars with a neutral `Job Complete` badge.
+- **Consequence:** The camera remains calm during mowing; only a short optional completion bump remains. Three-star scoring, rewards, and job metrics stay deferred to the vertical slice.

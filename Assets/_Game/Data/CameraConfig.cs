@@ -14,6 +14,8 @@ namespace LawnEmpire.Data
         [SerializeField] private Vector2 framingHalfExtents = new Vector2(2.55f, 4.3f);
         [SerializeField, Min(1f)] private float completionOrthographicSize = 10.8f;
         [SerializeField, Min(0f)] private float completionRevealDelay = 0.7f;
+        [SerializeField, Range(0f, 0.04f)] private float completionBumpStrength = 0.012f;
+        [SerializeField, Range(0.01f, 0.12f)] private float completionBumpDuration = 0.055f;
 
         public Vector3 Offset => offset;
         public Vector3 LookTargetOffset => lookTargetOffset;
@@ -24,6 +26,8 @@ namespace LawnEmpire.Data
         public Vector2 FramingHalfExtents => framingHalfExtents;
         public float CompletionOrthographicSize => completionOrthographicSize;
         public float CompletionRevealDelay => completionRevealDelay;
+        public float CompletionBumpStrength => completionBumpStrength;
+        public float CompletionBumpDuration => completionBumpDuration;
 
         private void OnValidate()
         {
@@ -35,6 +39,8 @@ namespace LawnEmpire.Data
             framingHalfExtents.y = Mathf.Max(0f, framingHalfExtents.y);
             completionOrthographicSize = Mathf.Max(orthographicSize, completionOrthographicSize);
             completionRevealDelay = Mathf.Max(0f, completionRevealDelay);
+            completionBumpStrength = Mathf.Clamp(completionBumpStrength, 0f, 0.04f);
+            completionBumpDuration = Mathf.Clamp(completionBumpDuration, 0.01f, 0.12f);
             offset.y = Mathf.Max(1f, offset.y);
         }
     }

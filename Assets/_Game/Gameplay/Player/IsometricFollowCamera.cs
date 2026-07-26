@@ -23,6 +23,9 @@ namespace LawnEmpire.Gameplay.Player
         public int CompletionActivationCount { get; private set; }
         public Vector3 CurrentFocus { get; private set; }
         public float CompletionRevealDelay => config == null ? 0f : config.CompletionRevealDelay;
+        public float CompletionBumpStrength => config == null ? 0f : config.CompletionBumpStrength;
+        public float CompletionBumpDuration => config == null ? 0f : config.CompletionBumpDuration;
+        public bool IsFeedbackActive => _bumpStrength > 0f && _bumpRemaining > 0f;
         public bool IsCurrentFocusInsideFramingBounds =>
             config != null &&
             lawnCenter != null &&
@@ -103,7 +106,7 @@ namespace LawnEmpire.Gameplay.Player
 
             CompletionOverviewActive = true;
             CompletionActivationCount++;
-            ResetFeedback();
+            Bump(config.CompletionBumpStrength, config.CompletionBumpDuration);
         }
 
         public void ResetCompletionOverview()
@@ -119,6 +122,11 @@ namespace LawnEmpire.Gameplay.Player
 
         public void Bump(float strength, float duration)
         {
+            if (strength <= 0f || duration <= 0f)
+            {
+                return;
+            }
+
             _bumpStrength = Mathf.Max(_bumpStrength, strength);
             _bumpDuration = Mathf.Max(0.01f, duration);
             _bumpRemaining = _bumpDuration;
