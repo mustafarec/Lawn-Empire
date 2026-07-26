@@ -14,7 +14,9 @@ Keep lawn-job rules deterministic and testable while validating mobile interacti
 - Add an Edit Mode test with every new deterministic non-MonoBehaviour rule.
 - Keep test data small and explicit; no network, device, clock, or random dependency unless injected and controlled.
 - Milestone 2 Edit Mode tests cover new/reset state, single and repeated cuts, progress, thresholds, bounds, rectangular regions, and invalid configuration.
-- Play Mode coverage loads the generated prototype, validates presentation references and hierarchy, completes the logical lawn, invokes the **Mow Again** button, and confirms the lawn returns to zero progress.
+- Play Mode coverage loads the generated prototype, validates presentation references and hierarchy, verifies the reusable cut mask initializes/updates/resets in place, completes the logical lawn, invokes the **Mow Again** button, and confirms the lawn returns to zero progress.
+- Completion regression coverage reaches the configurable threshold, verifies the cleanup makes every logical cell cut, waits for the unscaled overview delay, and requires exactly one completion event, one camera activation, and a visible 100% result.
+- Camera/joystick coverage checks clamped follow focus plus preserved joystick movement with lower idle and higher active opacity.
 - Automation also completes the yard twice through the virtual joystick, performs 25 in-place restarts, validates boundary cuts and optional feedback, and checks that transform, renderer, feedback, UI, and input object counts do not grow.
 - Builder validation checks one required root/component set, portrait orientation, shared materials, hidden initial completion/debug states, mower/environment hierarchy, and exactly one EventSystem. Run the two-run command-line builder validation before accepting builder changes.
 
@@ -33,7 +35,7 @@ Before accepting a vertical-slice milestone:
 3. Profile the representative mowing yard on a mid-range and lower-end target device; record average frame rate, spikes, memory, draw calls, and thermal behaviour.
 4. Confirm a clean install works offline and that progress survives restart after local saving is implemented.
 5. Build Android and iOS release candidates from a clean checkout; iOS archive/signing is verified on macOS/Xcode.
-6. Capture 1080x1920 screenshots at start, partial mowing, and completion. Review HUD/joystick safe-area placement, mower silhouette and direction, cut-path contrast, environment framing, completion hierarchy, text legibility, and clipping on at least one notched Android and iOS device.
+6. Capture exact 1080x1920 screenshots at start, yard edge, partial diagonal/curved mowing, completed-yard overview, and completion panel. Review mask feathering, HUD/joystick safe-area placement, mower silhouette and direction, cut-path contrast, street/sidewalk/driveway/house framing, completion hierarchy, text legibility, and clipping on at least one notched Android and iOS device.
 
 ## Quality gates
 

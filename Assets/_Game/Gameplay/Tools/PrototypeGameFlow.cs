@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using LawnEmpire.Data;
 using LawnEmpire.Gameplay.Lawn;
 using LawnEmpire.Gameplay.Player;
@@ -11,23 +13,37 @@ namespace LawnEmpire.Gameplay.Tools
     {
         Initializing,
         Playing,
+        Completing,
         Completed
     }
 
     public sealed class PrototypeGameFlow : MonoBehaviour
     {
+        private const float CleanupProgressDuration = 0.35f;
+
         [SerializeField] private LawnPrototypeConfig lawnConfig;
         [SerializeField] private LawnGridController lawn;
         [SerializeField] private MowerMovementController mowerMovement;
         [SerializeField] private MowerCutDetector cutDetector;
         [SerializeField] private PrototypeUIController ui;
         [SerializeField] private MowingFeedbackController feedback;
+        [SerializeField] private IsometricFollowCamera followCamera;
 
         private Vector3 _mowerStartPosition;
         private Quaternion _mowerStartRotation;
+        private Coroutine _completionSequence;
+
+        public event Action CompletionPresented;
 
         public PrototypeState State { get; private set; } = PrototypeState.Initializing;
-        public bool IsConfigured => lawnConfig != null && lawn != null && mowerMovement != null && cutDetector != null && ui != null;
+        public int CompletionPresentationCount { get; private set; }
+        public bool IsConfigured =>
+            lawnConfig != null &&
+            lawn != null &&
+            mowerMovement != null &&
+            cutDetector != null &&
+            ui != null &&
+            followCamera != null;
 
         public void Configure(
             LawnPrototypeConfig config,
@@ -35,7 +51,8 @@ namespace LawnEmpire.Gameplay.Tools
             MowerMovementController movement,
             MowerCutDetector detector,
             PrototypeUIController uiController,
-            MowingFeedbackController feedbackController)
+            MowingFeedbackController feedbackController,
+            IsometricFollowCamera camera)
         {
             lawnConfig = config;
             lawn = lawnController;
@@ -43,6 +60,7 @@ namespace LawnEmpire.Gameplay.Tools
             cutDetector = detector;
             ui = uiController;
             feedback = feedbackController;
+            followCamera = camera;
         }
 
         private void Awake()
@@ -86,10 +104,18 @@ namespace LawnEmpire.Gameplay.Tools
                 return;
             }
 
+            if (_completionSequence != null)
+            {
+                StopCoroutine(_completionSequence);
+                _completionSequence = null;
+            }
+
             State = PrototypeState.Initializing;
+            CompletionPresentationCount = 0;
             lawn.ResetLawn();
             mowerMovement.ResetTo(_mowerStartPosition, _mowerStartRotation);
             feedback?.ResetFeedback();
+            followCamera.ResetCompletionOverview();
             ui.SetProgress(0f);
             ui.ShowCompletion(false);
             cutDetector.SetCuttingEnabled(true);
@@ -99,17 +125,50 @@ namespace LawnEmpire.Gameplay.Tools
 
         private void HandleProgressChanged(float progress)
         {
-            ui.SetProgress(progress);
+            if (State != PrototypeState.Completing)
+            {
+                ui.SetProgress(progress);
+            }
+
             if (State != PrototypeState.Playing || !lawn.Grid.IsComplete(lawnConfig.CompletionThreshold))
             {
                 return;
             }
 
-            State = PrototypeState.Completed;
+            State = PrototypeState.Completing;
             mowerMovement.SetInputEnabled(false);
             cutDetector.SetCuttingEnabled(false);
             feedback?.ResetFeedback();
+            _completionSequence = StartCoroutine(CompletePresentation(progress));
+        }
+
+        private IEnumerator CompletePresentation(float displayedProgress)
+        {
+            lawn.CompleteRemainingCells();
+            float elapsed = 0f;
+            while (elapsed < CleanupProgressDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float normalized = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / CleanupProgressDuration));
+                ui.SetProgress(Mathf.Lerp(displayedProgress, 1f, normalized));
+                yield return null;
+            }
+
+            ui.SetProgress(1f);
+            followCamera.BeginCompletionOverview();
+
+            elapsed = 0f;
+            while (elapsed < followCamera.CompletionRevealDelay)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            State = PrototypeState.Completed;
+            CompletionPresentationCount++;
             ui.ShowCompletion(true);
+            CompletionPresented?.Invoke();
+            _completionSequence = null;
         }
     }
 }

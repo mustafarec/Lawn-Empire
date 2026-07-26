@@ -12,7 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cca088be454870749956814a4b75d3d8, type: 3}
   m_Name: CameraConfig
   m_EditorClassIdentifier: LawnEmpire.Runtime::LawnEmpire.Data.CameraConfig
-  offset: {x: 6.8, y: 10.5, z: -8.5}
-  lookTargetOffset: {x: 0, y: 0.4, z: 2.2}
-  damping: 0.14
-  orthographicSize: 9.4
+  offset: {x: 6.2, y: 10.8, z: -9.2}
+  lookTargetOffset: {x: 0, y: 0.35, z: 0}
+  damping: 0.16
+  orthographicSize: 9.1
+  mowerTargetWeight: 0.72
+  forwardVisibility: 1.25
+  framingHalfExtents: {x: 3.1, y: 5.2}
+  completionOrthographicSize: 11.2
+  completionRevealDelay: 0.7

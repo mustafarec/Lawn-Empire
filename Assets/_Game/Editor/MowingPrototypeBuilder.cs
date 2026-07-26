@@ -31,6 +31,11 @@ namespace LawnEmpire.Editor
         private const string EnvironmentGroundMaterialPath = MaterialFolder + "/EnvironmentGround.mat";
         private const string EnvironmentCreamMaterialPath = MaterialFolder + "/EnvironmentCream.mat";
         private const string ShrubMaterialPath = MaterialFolder + "/Shrub.mat";
+        private const string StreetMaterialPath = MaterialFolder + "/Street.mat";
+        private const string ConcreteMaterialPath = MaterialFolder + "/Concrete.mat";
+        private const string HouseWallMaterialPath = MaterialFolder + "/HouseWall.mat";
+        private const string WindowMaterialPath = MaterialFolder + "/Window.mat";
+        private const string SoilMaterialPath = MaterialFolder + "/Soil.mat";
 
         [MenuItem("Tools/Lawn Empire/Build Mowing Prototype")]
         public static void BuildFromMenu()
@@ -106,16 +111,24 @@ namespace LawnEmpire.Editor
             Shader litShader = RequireShader("Universal Render Pipeline/Lit");
             Shader particleShader = RequireShader("Universal Render Pipeline/Particles/Unlit");
             Shader grassShader = RequireShader("Lawn Empire/Grass Vertex Color");
-            Material lawnBaseMaterial = GetOrCreateMaterial($"{MaterialFolder}/LawnBase.mat", litShader, new Color(0.18f, 0.42f, 0.12f));
+            Material lawnBaseMaterial = GetOrCreateMaterial($"{MaterialFolder}/LawnBase.mat", litShader, new Color(0.15f, 0.36f, 0.1f));
             Material grassMaterial = GetOrCreateMaterial(GrassMaterialPath, grassShader, Color.white);
             Material mowerMaterial = GetOrCreateMaterial($"{MaterialFolder}/Mower.mat", litShader, new Color(0.95f, 0.35f, 0.08f));
-            Material boundaryMaterial = GetOrCreateMaterial($"{MaterialFolder}/Boundary.mat", litShader, new Color(0.58f, 0.52f, 0.42f));
+            Material boundaryMaterial = GetOrCreateMaterial($"{MaterialFolder}/Boundary.mat", litShader, new Color(0.58f, 0.5f, 0.37f));
             Material particleMaterial = GetOrCreateMaterial($"{MaterialFolder}/GrassParticle.mat", particleShader, new Color(0.35f, 0.8f, 0.18f));
-            Material mowerDarkMaterial = GetOrCreateMaterial(MowerDarkMaterialPath, litShader, new Color(0.12f, 0.14f, 0.13f));
-            Material mowerBlackMaterial = GetOrCreateMaterial(MowerBlackMaterialPath, litShader, new Color(0.025f, 0.03f, 0.028f));
-            Material environmentGroundMaterial = GetOrCreateMaterial(EnvironmentGroundMaterialPath, litShader, new Color(0.48f, 0.47f, 0.4f));
-            Material environmentCreamMaterial = GetOrCreateMaterial(EnvironmentCreamMaterialPath, litShader, new Color(0.9f, 0.84f, 0.68f));
-            Material shrubMaterial = GetOrCreateMaterial(ShrubMaterialPath, litShader, new Color(0.12f, 0.34f, 0.12f));
+            Material mowerDarkMaterial = GetOrCreateMaterial(MowerDarkMaterialPath, litShader, new Color(0.16f, 0.19f, 0.18f));
+            Material mowerBlackMaterial = GetOrCreateMaterial(MowerBlackMaterialPath, litShader, new Color(0.045f, 0.055f, 0.05f));
+            Material environmentGroundMaterial = GetOrCreateMaterial(EnvironmentGroundMaterialPath, litShader, new Color(0.43f, 0.46f, 0.31f));
+            Material environmentCreamMaterial = GetOrCreateMaterial(EnvironmentCreamMaterialPath, litShader, new Color(0.95f, 0.88f, 0.7f));
+            Material shrubMaterial = GetOrCreateMaterial(ShrubMaterialPath, litShader, new Color(0.1f, 0.32f, 0.11f));
+            Material streetMaterial = GetOrCreateMaterial(StreetMaterialPath, litShader, new Color(0.16f, 0.19f, 0.2f));
+            Material concreteMaterial = GetOrCreateMaterial(ConcreteMaterialPath, litShader, new Color(0.68f, 0.67f, 0.6f));
+            Material houseWallMaterial = GetOrCreateMaterial(HouseWallMaterialPath, litShader, new Color(0.86f, 0.61f, 0.39f));
+            Material windowMaterial = GetOrCreateMaterial(WindowMaterialPath, litShader, new Color(0.16f, 0.32f, 0.38f));
+            Material soilMaterial = GetOrCreateMaterial(SoilMaterialPath, litShader, new Color(0.3f, 0.18f, 0.1f));
+            grassMaterial.SetColor("_UncutColor", new Color(0.19f, 0.55f, 0.12f));
+            grassMaterial.SetColor("_CutColor", new Color(0.12f, 0.33f, 0.085f));
+            EditorUtility.SetDirty(grassMaterial);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -133,6 +146,11 @@ namespace LawnEmpire.Editor
             environmentGroundMaterial = RequireAsset<Material>(EnvironmentGroundMaterialPath);
             environmentCreamMaterial = RequireAsset<Material>(EnvironmentCreamMaterialPath);
             shrubMaterial = RequireAsset<Material>(ShrubMaterialPath);
+            streetMaterial = RequireAsset<Material>(StreetMaterialPath);
+            concreteMaterial = RequireAsset<Material>(ConcreteMaterialPath);
+            houseWallMaterial = RequireAsset<Material>(HouseWallMaterialPath);
+            windowMaterial = RequireAsset<Material>(WindowMaterialPath);
+            soilMaterial = RequireAsset<Material>(SoilMaterialPath);
 
             Scene scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null
                 ? EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single)
@@ -169,7 +187,12 @@ namespace LawnEmpire.Editor
                 environmentCreamMaterial,
                 shrubMaterial,
                 mowerMaterial,
-                mowerDarkMaterial);
+                mowerDarkMaterial,
+                streetMaterial,
+                concreteMaterial,
+                houseWallMaterial,
+                windowMaterial,
+                soilMaterial);
             BuildLighting(root.transform);
 
             GameObject inputRoot = new GameObject("Input");
@@ -185,7 +208,7 @@ namespace LawnEmpire.Editor
                 mowerBlackMaterial,
                 inputRouter,
                 out Transform cuttingOrigin);
-            IsometricFollowCamera camera = BuildCamera(root.transform, cameraConfig, mower.transform);
+            IsometricFollowCamera camera = BuildCamera(root.transform, cameraConfig, mower.transform, lawn.transform);
             MowingFeedbackController feedback = BuildFeedback(root.transform, feedbackConfig, particleMaterial, camera);
 
             BuildUI(
@@ -204,7 +227,7 @@ namespace LawnEmpire.Editor
             cutDetector.Configure(lawn, mower, mowerConfig, cuttingOrigin, feedback);
 
             PrototypeGameFlow flow = root.AddComponent<PrototypeGameFlow>();
-            flow.Configure(lawnConfig, lawn, mower, cutDetector, ui, feedback);
+            flow.Configure(lawnConfig, lawn, mower, cutDetector, ui, feedback, camera);
             debugPanel.Configure(debugPanel.GetComponentInChildren<Text>(), lawn, mower, flow, false);
 
             MarkDirty(inputRouter, mower, cutDetector, flow, debugPanel, eventSystem);
@@ -271,7 +294,12 @@ namespace LawnEmpire.Editor
             Material creamMaterial,
             Material shrubMaterial,
             Material accentMaterial,
-            Material darkMaterial)
+            Material darkMaterial,
+            Material streetMaterial,
+            Material concreteMaterial,
+            Material houseWallMaterial,
+            Material windowMaterial,
+            Material soilMaterial)
         {
             float halfWidth = config.Width * 0.5f;
             float halfLength = config.Length * 0.5f;
@@ -281,8 +309,8 @@ namespace LawnEmpire.Editor
             CreateCube(
                 "SurroundingGround",
                 environment.transform,
-                new Vector3(0f, -0.28f, 0f),
-                new Vector3(config.Width + 11f, 0.35f, config.Length + 10f),
+                new Vector3(0.5f, -0.36f, 1f),
+                new Vector3(config.Width + 13f, 0.5f, config.Length + 14f),
                 groundMaterial,
                 false);
 
@@ -295,42 +323,65 @@ namespace LawnEmpire.Editor
             CreateCube("BackEdging", lawnBorder.transform, new Vector3(0f, edgingHeight * 0.5f, halfLength + edgingWidth * 0.5f), new Vector3(config.Width, edgingHeight, edgingWidth), borderMaterial, false);
             CreateCube("FrontEdging", lawnBorder.transform, new Vector3(0f, edgingHeight * 0.5f, -halfLength - edgingWidth * 0.5f), new Vector3(config.Width, edgingHeight, edgingWidth), borderMaterial, false);
 
+            GameObject street = new GameObject("Street");
+            street.transform.SetParent(environment.transform, false);
+            CreateCube("AsphaltEdge", street.transform, new Vector3(0.5f, -0.08f, -12.1f), new Vector3(config.Width + 13f, 0.14f, 3.3f), streetMaterial, false);
+            CreateCube("Curb", street.transform, new Vector3(0.5f, 0.02f, -10.65f), new Vector3(config.Width + 13f, 0.16f, 0.22f), concreteMaterial, false);
+
+            GameObject sidewalk = new GameObject("Sidewalk");
+            sidewalk.transform.SetParent(environment.transform, false);
+            CreateCube("SidewalkSurface", sidewalk.transform, new Vector3(0.5f, -0.025f, -10f), new Vector3(config.Width + 13f, 0.12f, 1.05f), concreteMaterial, false);
+
             GameObject driveway = new GameObject("Driveway");
             driveway.transform.SetParent(environment.transform, false);
-            CreateCube("PathSurface", driveway.transform, new Vector3(halfWidth + 2f, -0.04f, -3.5f), new Vector3(3.2f, 0.14f, 10.5f), borderMaterial, false);
-            CreateCube("PathEdge", driveway.transform, new Vector3(halfWidth + 0.55f, 0.015f, -3.5f), new Vector3(0.14f, 0.08f, 10.5f), creamMaterial, false);
+            CreateCube("DrivewaySurface", driveway.transform, new Vector3(halfWidth + 1.7f, -0.045f, 0.65f), new Vector3(3.2f, 0.13f, 21.4f), concreteMaterial, false);
+            CreateCube("DrivewayInnerEdge", driveway.transform, new Vector3(halfWidth + 0.12f, 0.01f, 0.65f), new Vector3(0.12f, 0.1f, 21.4f), creamMaterial, false);
 
             GameObject fenceSections = new GameObject("FenceSections");
             fenceSections.transform.SetParent(environment.transform, false);
-            CreateFenceSection("FenceLeft", fenceSections.transform, new Vector3(-4f, 0f, halfLength + 1.15f), creamMaterial);
-            CreateFenceSection("FenceMiddle", fenceSections.transform, new Vector3(0f, 0f, halfLength + 1.15f), creamMaterial);
-            CreateFenceSection("FenceRight", fenceSections.transform, new Vector3(4f, 0f, halfLength + 1.15f), creamMaterial);
+            GameObject fenceLeftFront = CreateFenceSection("FenceLeftFront", fenceSections.transform, new Vector3(-halfWidth - 0.8f, 0f, -4.7f), creamMaterial);
+            fenceLeftFront.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            GameObject fenceLeftRear = CreateFenceSection("FenceLeftRear", fenceSections.transform, new Vector3(-halfWidth - 0.8f, 0f, -0.9f), creamMaterial);
+            fenceLeftRear.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            CreateFenceSection("FenceBackLeft", fenceSections.transform, new Vector3(-4.7f, 0f, halfLength + 0.85f), creamMaterial);
 
             GameObject flowerBed = new GameObject("FlowerBed");
             flowerBed.transform.SetParent(environment.transform, false);
-            CreateCube("Soil", flowerBed.transform, new Vector3(-halfWidth - 1.1f, -0.02f, 2.6f), new Vector3(1.7f, 0.15f, 4.2f), darkMaterial, false);
-            for (int index = 0; index < 5; index++)
+            CreateCube("Soil", flowerBed.transform, new Vector3(-1.3f, -0.015f, halfLength + 1.25f), new Vector3(7.5f, 0.14f, 1.35f), soilMaterial, false);
+            for (int index = 0; index < 6; index++)
             {
-                float z = 1.1f + index * 0.72f;
-                CreateSphere($"Flower{index + 1}", flowerBed.transform, new Vector3(-halfWidth - 1.1f, 0.15f, z), new Vector3(0.28f, 0.18f, 0.28f), index % 2 == 0 ? accentMaterial : creamMaterial);
+                float x = -4.2f + index * 1.15f;
+                CreateSphere($"Flower{index + 1}", flowerBed.transform, new Vector3(x, 0.15f, halfLength + 1.1f), new Vector3(0.26f, 0.2f, 0.26f), index % 2 == 0 ? accentMaterial : creamMaterial);
             }
 
             GameObject shrubs = new GameObject("Shrubs");
             shrubs.transform.SetParent(environment.transform, false);
-            CreateSphere("Shrub1", shrubs.transform, new Vector3(halfWidth + 1.35f, 0.42f, 3.3f), new Vector3(1.35f, 0.85f, 1.05f), shrubMaterial);
-            CreateSphere("Shrub2", shrubs.transform, new Vector3(halfWidth + 1.6f, 0.5f, 5.3f), new Vector3(1.5f, 1f, 1.2f), shrubMaterial);
-            CreateSphere("Shrub3", shrubs.transform, new Vector3(halfWidth + 1.25f, 0.38f, 7.2f), new Vector3(1.15f, 0.75f, 0.95f), shrubMaterial);
+            CreateSphere("Shrub1", shrubs.transform, new Vector3(-4.25f, 0.42f, halfLength + 1.3f), new Vector3(1.25f, 0.82f, 0.88f), shrubMaterial);
+            CreateSphere("Shrub2", shrubs.transform, new Vector3(-1.4f, 0.46f, halfLength + 1.35f), new Vector3(1.4f, 0.9f, 0.95f), shrubMaterial);
+            CreateSphere("Shrub3", shrubs.transform, new Vector3(3.9f, 0.4f, halfLength + 1.2f), new Vector3(1.2f, 0.8f, 0.9f), shrubMaterial);
 
             GameObject mailbox = new GameObject("Mailbox");
             mailbox.transform.SetParent(environment.transform, false);
-            CreateCube("Post", mailbox.transform, new Vector3(halfWidth + 1.6f, 0.65f, -7.5f), new Vector3(0.16f, 1.3f, 0.16f), darkMaterial, false);
-            CreateCube("Box", mailbox.transform, new Vector3(halfWidth + 1.6f, 1.35f, -7.35f), new Vector3(0.65f, 0.48f, 1f), creamMaterial, false);
-            CreateCube("Flag", mailbox.transform, new Vector3(halfWidth + 1.98f, 1.5f, -7.35f), new Vector3(0.08f, 0.45f, 0.08f), accentMaterial, false);
+            CreateCube("Post", mailbox.transform, new Vector3(halfWidth - 0.45f, 0.65f, -10.15f), new Vector3(0.18f, 1.3f, 0.18f), darkMaterial, false);
+            CreateCube("Box", mailbox.transform, new Vector3(halfWidth - 0.45f, 1.35f, -10f), new Vector3(0.72f, 0.5f, 1.05f), creamMaterial, false);
+            CreateCube("Flag", mailbox.transform, new Vector3(halfWidth - 0.02f, 1.5f, -10f), new Vector3(0.08f, 0.46f, 0.08f), accentMaterial, false);
 
-            GameObject background = new GameObject("BackgroundFrame");
+            GameObject house = new GameObject("House");
+            house.transform.SetParent(environment.transform, false);
+            CreateCube("HouseFacade", house.transform, new Vector3(0f, 1.7f, halfLength + 3.2f), new Vector3(10f, 3.4f, 0.65f), houseWallMaterial, false);
+            CreateCube("GarageWing", house.transform, new Vector3(halfWidth + 0.8f, 1.45f, halfLength + 3.2f), new Vector3(4.1f, 2.9f, 0.65f), houseWallMaterial, false);
+            CreateCube("FrontDoor", house.transform, new Vector3(-0.15f, 1.15f, halfLength + 2.83f), new Vector3(1.15f, 2.3f, 0.12f), darkMaterial, false);
+            CreateCube("WindowLeft", house.transform, new Vector3(-3.3f, 1.75f, halfLength + 2.83f), new Vector3(1.65f, 1.35f, 0.12f), windowMaterial, false);
+            CreateCube("WindowRight", house.transform, new Vector3(2.65f, 1.75f, halfLength + 2.83f), new Vector3(1.65f, 1.35f, 0.12f), windowMaterial, false);
+            CreateCube("GarageDoor", house.transform, new Vector3(halfWidth + 0.8f, 1.25f, halfLength + 2.83f), new Vector3(3.35f, 2.45f, 0.12f), creamMaterial, false);
+            CreateCube("RoofOverhang", house.transform, new Vector3(0.9f, 3.45f, halfLength + 2.95f), new Vector3(14.8f, 0.32f, 1.15f), darkMaterial, false);
+
+            GameObject background = new GameObject("BackgroundSilhouettes");
             background.transform.SetParent(environment.transform, false);
-            CreateCube("HouseFacade", background.transform, new Vector3(0f, 1.45f, halfLength + 3.2f), new Vector3(9.5f, 2.9f, 0.5f), creamMaterial, false);
-            CreateCube("RoofLine", background.transform, new Vector3(0f, 3.05f, halfLength + 3.05f), new Vector3(10.2f, 0.35f, 1.15f), darkMaterial, false);
+            CreateCube("NeighbourHouseLeft", background.transform, new Vector3(-8.3f, 1.2f, halfLength + 6.2f), new Vector3(4.2f, 2.4f, 0.6f), creamMaterial, false);
+            CreateCube("NeighbourRoofLeft", background.transform, new Vector3(-8.3f, 2.55f, halfLength + 6f), new Vector3(4.8f, 0.35f, 1f), darkMaterial, false);
+            CreateCube("TreeTrunk", background.transform, new Vector3(9.2f, 1.1f, halfLength + 5.5f), new Vector3(0.45f, 2.2f, 0.45f), soilMaterial, false);
+            CreateSphere("TreeCanopy", background.transform, new Vector3(9.2f, 3f, halfLength + 5.5f), new Vector3(2.8f, 2.4f, 2.2f), shrubMaterial);
 
             foreach (Renderer renderer in environment.GetComponentsInChildren<Renderer>(true))
             {
@@ -366,28 +417,38 @@ namespace LawnEmpire.Editor
 
             GameObject model = new GameObject("MowerModel");
             model.transform.SetParent(mowerRoot.transform, false);
-            CreateCylinder("Deck", model.transform, new Vector3(0f, 0.18f, 0.18f), new Vector3(1.25f, 0.07f, 1.5f), Quaternion.identity, orangeMaterial);
-            CreateCube("Body", model.transform, new Vector3(0f, 0.47f, -0.02f), new Vector3(0.82f, 0.42f, 0.78f), orangeMaterial, false);
-            CreateCube("EngineHousing", model.transform, new Vector3(0f, 0.75f, -0.02f), new Vector3(0.56f, 0.24f, 0.48f), darkMaterial, false);
-            CreateCube("FrontBumper", model.transform, new Vector3(0f, 0.28f, 0.77f), new Vector3(0.84f, 0.13f, 0.16f), orangeMaterial, false);
+            model.transform.localScale = Vector3.one * 1.22f;
+            CreateCylinder("Deck", model.transform, new Vector3(0f, 0.16f, 0.16f), new Vector3(1.3f, 0.075f, 1.55f), Quaternion.identity, darkMaterial);
+            CreateCylinder("DeckRim", model.transform, new Vector3(0f, 0.235f, 0.16f), new Vector3(1.18f, 0.035f, 1.4f), Quaternion.identity, orangeMaterial);
+            CreateCube("Body", model.transform, new Vector3(0f, 0.5f, -0.02f), new Vector3(0.9f, 0.46f, 0.82f), orangeMaterial, false);
+            CreateCube("EngineHousing", model.transform, new Vector3(0f, 0.79f, -0.08f), new Vector3(0.58f, 0.24f, 0.5f), darkMaterial, false);
+            CreateCube("FrontBumper", model.transform, new Vector3(0f, 0.3f, 0.82f), new Vector3(0.96f, 0.16f, 0.2f), orangeMaterial, false);
 
             GameObject wheelsRoot = new GameObject("Wheels");
             wheelsRoot.transform.SetParent(model.transform, false);
             Transform[] wheels =
             {
-                CreateCylinder("WheelFrontLeft", wheelsRoot.transform, new Vector3(-0.66f, 0.22f, 0.54f), new Vector3(0.46f, 0.11f, 0.46f), Quaternion.Euler(0f, 0f, 90f), blackMaterial).transform,
-                CreateCylinder("WheelFrontRight", wheelsRoot.transform, new Vector3(0.66f, 0.22f, 0.54f), new Vector3(0.46f, 0.11f, 0.46f), Quaternion.Euler(0f, 0f, 90f), blackMaterial).transform,
-                CreateCylinder("WheelRearLeft", wheelsRoot.transform, new Vector3(-0.66f, 0.22f, -0.48f), new Vector3(0.46f, 0.11f, 0.46f), Quaternion.Euler(0f, 0f, 90f), blackMaterial).transform,
-                CreateCylinder("WheelRearRight", wheelsRoot.transform, new Vector3(0.66f, 0.22f, -0.48f), new Vector3(0.46f, 0.11f, 0.46f), Quaternion.Euler(0f, 0f, 90f), blackMaterial).transform
+                CreateCylinder("WheelFrontLeft", wheelsRoot.transform, new Vector3(-0.69f, 0.23f, 0.59f), new Vector3(0.54f, 0.13f, 0.54f), Quaternion.Euler(0f, 0f, 90f), darkMaterial).transform,
+                CreateCylinder("WheelFrontRight", wheelsRoot.transform, new Vector3(0.69f, 0.23f, 0.59f), new Vector3(0.54f, 0.13f, 0.54f), Quaternion.Euler(0f, 0f, 90f), darkMaterial).transform,
+                CreateCylinder("WheelRearLeft", wheelsRoot.transform, new Vector3(-0.69f, 0.23f, -0.52f), new Vector3(0.54f, 0.13f, 0.54f), Quaternion.Euler(0f, 0f, 90f), darkMaterial).transform,
+                CreateCylinder("WheelRearRight", wheelsRoot.transform, new Vector3(0.69f, 0.23f, -0.52f), new Vector3(0.54f, 0.13f, 0.54f), Quaternion.Euler(0f, 0f, 90f), darkMaterial).transform
             };
 
             GameObject handle = new GameObject("HandleAssembly");
             handle.transform.SetParent(model.transform, false);
-            GameObject leftRail = CreateCube("LeftRail", handle.transform, new Vector3(-0.38f, 1.08f, -0.74f), new Vector3(0.08f, 1.5f, 0.08f), darkMaterial, false);
-            GameObject rightRail = CreateCube("RightRail", handle.transform, new Vector3(0.38f, 1.08f, -0.74f), new Vector3(0.08f, 1.5f, 0.08f), darkMaterial, false);
+            GameObject leftRail = CreateCube("LeftRail", handle.transform, new Vector3(-0.4f, 1.1f, -0.76f), new Vector3(0.12f, 1.55f, 0.12f), darkMaterial, false);
+            GameObject rightRail = CreateCube("RightRail", handle.transform, new Vector3(0.4f, 1.1f, -0.76f), new Vector3(0.12f, 1.55f, 0.12f), darkMaterial, false);
             leftRail.transform.localRotation = Quaternion.Euler(-35f, 0f, 0f);
             rightRail.transform.localRotation = Quaternion.Euler(-35f, 0f, 0f);
-            CreateCube("Grip", handle.transform, new Vector3(0f, 1.66f, -1.16f), new Vector3(0.94f, 0.1f, 0.1f), blackMaterial, false);
+            CreateCube("Grip", handle.transform, new Vector3(0f, 1.7f, -1.2f), new Vector3(1.04f, 0.13f, 0.13f), blackMaterial, false);
+
+            CreateCylinder(
+                "BlobShadow",
+                mowerRoot.transform,
+                new Vector3(0f, -0.015f, 0.08f),
+                new Vector3(0.92f, 0.012f, 1.18f),
+                Quaternion.identity,
+                blackMaterial);
 
             GameObject originObject = new GameObject("CuttingOrigin");
             originObject.transform.SetParent(mowerRoot.transform, false);
@@ -402,7 +463,7 @@ namespace LawnEmpire.Editor
             return movement;
         }
 
-        private static IsometricFollowCamera BuildCamera(Transform parent, CameraConfig config, Transform target)
+        private static IsometricFollowCamera BuildCamera(Transform parent, CameraConfig config, Transform target, Transform lawnCenter)
         {
             GameObject cameraObject = new GameObject("MainCamera", typeof(Camera), typeof(AudioListener));
             cameraObject.tag = "MainCamera";
@@ -410,12 +471,13 @@ namespace LawnEmpire.Editor
             Camera camera = cameraObject.GetComponent<Camera>();
             camera.orthographic = true;
             camera.orthographicSize = config.OrthographicSize;
-            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.52f, 0.68f, 0.72f);
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 100f;
 
             IsometricFollowCamera follow = cameraObject.AddComponent<IsometricFollowCamera>();
-            follow.Configure(config, target);
+            follow.Configure(config, target, lawnCenter);
             MarkDirty(camera, follow);
             return follow;
         }
@@ -468,8 +530,9 @@ namespace LawnEmpire.Editor
             Sprite circleSprite = RequireBuiltinSprite("UI/Skin/Knob.psd");
             Color forest = new Color(0.045f, 0.17f, 0.09f, 1f);
             Color green = new Color(0.2f, 0.62f, 0.28f, 1f);
-            Color cream = new Color(0.96f, 0.92f, 0.82f, 1f);
+            Color cream = new Color(0.98f, 0.93f, 0.81f, 1f);
             Color orange = new Color(0.95f, 0.36f, 0.08f, 1f);
+            Color gold = new Color(1f, 0.68f, 0.12f, 1f);
 
             GameObject canvasObject = new GameObject("PrototypeUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(parent, false);
@@ -484,7 +547,7 @@ namespace LawnEmpire.Editor
             RectTransform safeArea = CreateRect("SafeArea", canvasObject.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             safeArea.gameObject.AddComponent<SafeAreaFitter>();
 
-            RectTransform topHud = CreateRect("TopHUD", safeArea, new Vector2(0.045f, 0.91f), new Vector2(0.955f, 0.975f), Vector2.zero, Vector2.zero);
+            RectTransform topHud = CreateRect("TopHUD", safeArea, new Vector2(0.055f, 0.925f), new Vector2(0.945f, 0.978f), Vector2.zero, Vector2.zero);
             Image topHudImage = topHud.gameObject.AddComponent<Image>();
             topHudImage.sprite = roundedSprite;
             topHudImage.type = Image.Type.Sliced;
@@ -492,17 +555,17 @@ namespace LawnEmpire.Editor
             topHudImage.raycastTarget = false;
             AddShadow(topHud.gameObject, new Color(0f, 0f, 0f, 0.18f), new Vector2(0f, -5f));
 
-            Text jobLabel = CreateText("JobLabel", topHud, font, "Front Yard", 25, TextAnchor.MiddleLeft);
+            Text jobLabel = CreateText("JobLabel", topHud, font, "Front Yard", 23, TextAnchor.MiddleLeft);
             jobLabel.color = new Color(forest.r, forest.g, forest.b, 0.78f);
             jobLabel.fontStyle = FontStyle.Bold;
-            SetStretch(jobLabel.rectTransform, new Vector2(0.045f, 0.48f), new Vector2(0.5f, 0.94f), Vector2.zero, Vector2.zero);
+            SetStretch(jobLabel.rectTransform, new Vector2(0.05f, 0.48f), new Vector2(0.48f, 0.94f), Vector2.zero, Vector2.zero);
 
-            Text progressText = CreateText("ProgressText", topHud, font, "0%", 49, TextAnchor.MiddleRight);
+            Text progressText = CreateText("ProgressText", topHud, font, "0%", 52, TextAnchor.MiddleRight);
             progressText.color = forest;
             progressText.fontStyle = FontStyle.Bold;
-            SetStretch(progressText.rectTransform, new Vector2(0.5f, 0.4f), new Vector2(0.82f, 0.98f), Vector2.zero, Vector2.zero);
+            SetStretch(progressText.rectTransform, new Vector2(0.48f, 0.4f), new Vector2(0.84f, 0.98f), Vector2.zero, Vector2.zero);
 
-            RectTransform barBackground = CreateRect("ProgressBar", topHud, new Vector2(0.045f, 0.16f), new Vector2(0.82f, 0.34f), Vector2.zero, Vector2.zero);
+            RectTransform barBackground = CreateRect("ProgressBar", topHud, new Vector2(0.05f, 0.11f), new Vector2(0.84f, 0.35f), Vector2.zero, Vector2.zero);
             Image barBackgroundImage = barBackground.gameObject.AddComponent<Image>();
             barBackgroundImage.sprite = roundedSprite;
             barBackgroundImage.type = Image.Type.Sliced;
@@ -517,35 +580,42 @@ namespace LawnEmpire.Editor
             fill.fillAmount = 0f;
 
             RectTransform settingsPlaceholder = CreateAnchoredRect(
-                "SettingsPlaceholder",
+                "PausePlaceholder",
                 topHud,
                 new Vector2(1f, 0.5f),
                 new Vector2(1f, 0.5f),
-                new Vector2(-30f, 0f),
-                new Vector2(72f, 72f));
+                new Vector2(-25f, 0f),
+                new Vector2(64f, 64f));
             Image settingsImage = settingsPlaceholder.gameObject.AddComponent<Image>();
             settingsImage.sprite = circleSprite;
             settingsImage.color = forest;
             settingsImage.raycastTarget = false;
-            Text settingsText = CreateText("Dots", settingsPlaceholder, font, "\u2022\u2022\u2022", 27, TextAnchor.MiddleCenter);
-            settingsText.color = Color.white;
-            settingsText.fontStyle = FontStyle.Bold;
+            RectTransform pauseLeft = CreateRect("PauseBarLeft", settingsPlaceholder, new Vector2(0.31f, 0.27f), new Vector2(0.45f, 0.73f), Vector2.zero, Vector2.zero);
+            Image pauseLeftImage = pauseLeft.gameObject.AddComponent<Image>();
+            pauseLeftImage.color = Color.white;
+            pauseLeftImage.raycastTarget = false;
+            RectTransform pauseRight = CreateRect("PauseBarRight", settingsPlaceholder, new Vector2(0.55f, 0.27f), new Vector2(0.69f, 0.73f), Vector2.zero, Vector2.zero);
+            Image pauseRightImage = pauseRight.gameObject.AddComponent<Image>();
+            pauseRightImage.color = Color.white;
+            pauseRightImage.raycastTarget = false;
 
             RectTransform joystickBackground = CreateAnchoredRect(
                 "VirtualJoystick",
                 safeArea,
                 Vector2.zero,
                 Vector2.zero,
-                new Vector2(72f, 76f),
-                new Vector2(260f, 260f));
+                new Vector2(92f, 96f),
+                new Vector2(228f, 228f));
+            CanvasGroup joystickCanvasGroup = joystickBackground.gameObject.AddComponent<CanvasGroup>();
+            joystickCanvasGroup.alpha = 0.52f;
             Image joystickBackgroundImage = joystickBackground.gameObject.AddComponent<Image>();
             joystickBackgroundImage.sprite = circleSprite;
-            joystickBackgroundImage.color = new Color(forest.r, forest.g, forest.b, 0.34f);
+            joystickBackgroundImage.color = new Color(forest.r, forest.g, forest.b, 0.64f);
             AddShadow(joystickBackground.gameObject, new Color(0f, 0f, 0f, 0.24f), new Vector2(0f, -5f));
             RectTransform joystickFace = CreateRect("Face", joystickBackground, Vector2.zero, Vector2.one, new Vector2(10f, 10f), new Vector2(-10f, -10f));
             Image joystickFaceImage = joystickFace.gameObject.AddComponent<Image>();
             joystickFaceImage.sprite = circleSprite;
-            joystickFaceImage.color = new Color(cream.r, cream.g, cream.b, 0.32f);
+            joystickFaceImage.color = new Color(cream.r, cream.g, cream.b, 0.26f);
             joystickFaceImage.raycastTarget = false;
             RectTransform joystickHandle = CreateAnchoredRect(
                 "Handle",
@@ -553,13 +623,13 @@ namespace LawnEmpire.Editor
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
-                new Vector2(104f, 104f));
+                new Vector2(88f, 88f));
             Image joystickHandleImage = joystickHandle.gameObject.AddComponent<Image>();
             joystickHandleImage.sprite = circleSprite;
             joystickHandleImage.color = new Color(orange.r, orange.g, orange.b, 0.92f);
             AddShadow(joystickHandle.gameObject, new Color(0f, 0f, 0f, 0.28f), new Vector2(0f, -4f));
             joystick = joystickBackground.gameObject.AddComponent<VirtualJoystickInputSource>();
-            joystick.Configure(joystickBackground, joystickHandle, 72f);
+            joystick.Configure(joystickBackground, joystickHandle, joystickCanvasGroup, 62f, 0.52f, 0.95f);
 
             RectTransform debugRect = CreateRect("DebugPanel", safeArea, new Vector2(0.54f, 0.72f), new Vector2(0.95f, 0.86f), Vector2.zero, Vector2.zero);
             Image debugBackground = debugRect.gameObject.AddComponent<Image>();
@@ -572,37 +642,40 @@ namespace LawnEmpire.Editor
 
             RectTransform completionPanel = CreateRect("CompletionOverlay", canvasObject.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             Image completionBackdrop = completionPanel.gameObject.AddComponent<Image>();
-            completionBackdrop.color = new Color(0.015f, 0.04f, 0.025f, 0.62f);
+            completionBackdrop.color = new Color(0.01f, 0.025f, 0.018f, 0.74f);
             CanvasGroup completionCanvasGroup = completionPanel.gameObject.AddComponent<CanvasGroup>();
             completionCanvasGroup.alpha = 0f;
             RectTransform completionSafeArea = CreateRect("CompletionSafeArea", completionPanel, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             completionSafeArea.gameObject.AddComponent<SafeAreaFitter>();
 
-            RectTransform completionCard = CreateRect("CompletionCard", completionSafeArea, new Vector2(0.09f, 0.33f), new Vector2(0.91f, 0.69f), Vector2.zero, Vector2.zero);
+            RectTransform completionCard = CreateRect("CompletionCard", completionSafeArea, new Vector2(0.085f, 0.3f), new Vector2(0.915f, 0.7f), Vector2.zero, Vector2.zero);
             Image completionBackground = completionCard.gameObject.AddComponent<Image>();
             completionBackground.sprite = roundedSprite;
             completionBackground.type = Image.Type.Sliced;
             completionBackground.color = cream;
-            AddShadow(completionCard.gameObject, new Color(0f, 0f, 0f, 0.3f), new Vector2(0f, -8f));
-            Text completionTitle = CreateText("Title", completionCard, font, "Yard Complete!", 60, TextAnchor.MiddleCenter);
+            AddShadow(completionCard.gameObject, new Color(0f, 0f, 0f, 0.38f), new Vector2(0f, -10f));
+            Text completionTitle = CreateText("Title", completionCard, font, "Yard Complete!", 62, TextAnchor.MiddleCenter);
             completionTitle.color = forest;
             completionTitle.fontStyle = FontStyle.Bold;
-            SetStretch(completionTitle.rectTransform, new Vector2(0.05f, 0.7f), new Vector2(0.95f, 0.94f), Vector2.zero, Vector2.zero);
+            SetStretch(completionTitle.rectTransform, new Vector2(0.05f, 0.73f), new Vector2(0.95f, 0.94f), Vector2.zero, Vector2.zero);
 
-            Text completionPercentage = CreateText("FinalPercentage", completionCard, font, "Final mowing: 0%", 31, TextAnchor.MiddleCenter);
-            completionPercentage.color = new Color(forest.r, forest.g, forest.b, 0.75f);
+            Text completionPercentage = CreateText("FinalPercentage", completionCard, font, "0%", 64, TextAnchor.MiddleCenter);
+            completionPercentage.color = forest;
             completionPercentage.fontStyle = FontStyle.Bold;
-            SetStretch(completionPercentage.rectTransform, new Vector2(0.05f, 0.58f), new Vector2(0.95f, 0.73f), Vector2.zero, Vector2.zero);
+            SetStretch(completionPercentage.rectTransform, new Vector2(0.05f, 0.56f), new Vector2(0.95f, 0.74f), Vector2.zero, Vector2.zero);
 
-            RectTransform stars = CreateRect("Stars", completionCard, new Vector2(0.2f, 0.39f), new Vector2(0.8f, 0.58f), Vector2.zero, Vector2.zero);
+            RectTransform stars = CreateRect("Stars", completionCard, new Vector2(0.2f, 0.37f), new Vector2(0.8f, 0.56f), Vector2.zero, Vector2.zero);
+            CanvasGroup[] starGroups = new CanvasGroup[3];
             for (int index = 0; index < 3; index++)
             {
                 Text star = CreateText($"Star{index + 1}", stars, font, "\u2605", 62, TextAnchor.MiddleCenter);
-                star.color = index == 1 ? orange : new Color(orange.r, orange.g, orange.b, 0.82f);
+                star.color = gold;
                 SetStretch(star.rectTransform, new Vector2(index / 3f, 0f), new Vector2((index + 1f) / 3f, 1f), Vector2.zero, Vector2.zero);
+                starGroups[index] = star.gameObject.AddComponent<CanvasGroup>();
+                starGroups[index].alpha = 0f;
             }
 
-            RectTransform restartRect = CreateRect("MowAgainButton", completionCard, new Vector2(0.16f, 0.1f), new Vector2(0.84f, 0.34f), Vector2.zero, Vector2.zero);
+            RectTransform restartRect = CreateRect("MowAgainButton", completionCard, new Vector2(0.14f, 0.09f), new Vector2(0.86f, 0.31f), Vector2.zero, Vector2.zero);
             Image restartImage = restartRect.gameObject.AddComponent<Image>();
             restartImage.sprite = roundedSprite;
             restartImage.type = Image.Type.Sliced;
@@ -614,7 +687,7 @@ namespace LawnEmpire.Editor
             restartLabel.fontStyle = FontStyle.Bold;
 
             ui = canvasObject.AddComponent<PrototypeUIController>();
-            ui.Configure(progressText, fill, completionPanel.gameObject, completionPercentage, restartButton, completionCanvasGroup, completionCard);
+            ui.Configure(progressText, fill, completionPanel.gameObject, completionPercentage, restartButton, completionCanvasGroup, completionCard, starGroups);
             completionPanel.gameObject.SetActive(false);
 
             eventSystem = EnsureEventSystem(parent);
@@ -626,15 +699,16 @@ namespace LawnEmpire.Editor
         {
             GameObject lightObject = new GameObject("DirectionalLight", typeof(Light));
             lightObject.transform.SetParent(parent, false);
-            lightObject.transform.localRotation = Quaternion.Euler(45f, -35f, 0f);
+            lightObject.transform.localRotation = Quaternion.Euler(48f, -32f, 0f);
             Light light = lightObject.GetComponent<Light>();
             light.type = LightType.Directional;
-            light.intensity = 1.2f;
+            light.color = new Color(1f, 0.9f, 0.76f);
+            light.intensity = 1.05f;
             light.shadows = LightShadows.Soft;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.55f, 0.65f, 0.75f);
-            RenderSettings.ambientEquatorColor = new Color(0.32f, 0.38f, 0.32f);
-            RenderSettings.ambientGroundColor = new Color(0.18f, 0.2f, 0.16f);
+            RenderSettings.ambientSkyColor = new Color(0.5f, 0.62f, 0.68f);
+            RenderSettings.ambientEquatorColor = new Color(0.38f, 0.41f, 0.32f);
+            RenderSettings.ambientGroundColor = new Color(0.2f, 0.22f, 0.15f);
             MarkDirty(light);
         }
 
@@ -693,7 +767,7 @@ namespace LawnEmpire.Editor
             boundary.GetComponent<BoxCollider>().size = size;
         }
 
-        private static void CreateFenceSection(string name, Transform parent, Vector3 localPosition, Material material)
+        private static GameObject CreateFenceSection(string name, Transform parent, Vector3 localPosition, Material material)
         {
             GameObject section = new GameObject(name);
             section.transform.SetParent(parent, false);
@@ -702,6 +776,7 @@ namespace LawnEmpire.Editor
             CreateCube("RightPost", section.transform, new Vector3(1.9f, 0.65f, 0f), new Vector3(0.16f, 1.3f, 0.16f), material, false);
             CreateCube("LowerRail", section.transform, new Vector3(0f, 0.42f, 0f), new Vector3(3.8f, 0.13f, 0.12f), material, false);
             CreateCube("UpperRail", section.transform, new Vector3(0f, 0.9f, 0f), new Vector3(3.8f, 0.13f, 0.12f), material, false);
+            return section;
         }
 
         private static RectTransform CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
@@ -829,12 +904,13 @@ namespace LawnEmpire.Editor
         private static Material GetOrCreateMaterial(string path, Shader shader, Color color)
         {
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null)
+            if (material == null)
             {
-                return material;
+                material = new Material(shader) { name = System.IO.Path.GetFileNameWithoutExtension(path) };
+                AssetDatabase.CreateAsset(material, path);
             }
 
-            material = new Material(shader) { name = System.IO.Path.GetFileNameWithoutExtension(path) };
+            material.shader = shader;
             if (material.HasProperty("_BaseColor"))
             {
                 material.SetColor("_BaseColor", color);
@@ -844,7 +920,7 @@ namespace LawnEmpire.Editor
                 material.color = color;
             }
 
-            AssetDatabase.CreateAsset(material, path);
+            EditorUtility.SetDirty(material);
             return material;
         }
 
@@ -863,10 +939,10 @@ namespace LawnEmpire.Editor
 
             SerializedObject camera = new SerializedObject(cameraConfig);
             bool cameraChanged = false;
-            cameraChanged |= UpgradeVector(camera.FindProperty("offset"), new Vector3(8f, 11f, -8f), new Vector3(6.8f, 10.5f, -8.5f));
-            cameraChanged |= UpgradeVector(camera.FindProperty("lookTargetOffset"), new Vector3(0f, 0.4f, 1.5f), new Vector3(0f, 0.4f, 2.2f));
-            cameraChanged |= UpgradeFloat(camera.FindProperty("damping"), 0.18f, 0.14f);
-            cameraChanged |= UpgradeFloat(camera.FindProperty("orthographicSize"), 8.5f, 9.4f);
+            cameraChanged |= UpgradeVector(camera.FindProperty("offset"), new Vector3(6.8f, 10.5f, -8.5f), new Vector3(6.2f, 10.8f, -9.2f));
+            cameraChanged |= UpgradeVector(camera.FindProperty("lookTargetOffset"), new Vector3(0f, 0.4f, 2.2f), new Vector3(0f, 0.35f, 0f));
+            cameraChanged |= UpgradeFloat(camera.FindProperty("damping"), 0.14f, 0.16f);
+            cameraChanged |= UpgradeFloat(camera.FindProperty("orthographicSize"), 9.4f, 9.1f);
             if (cameraChanged)
             {
                 camera.ApplyModifiedPropertiesWithoutUndo();
@@ -1022,7 +1098,7 @@ namespace LawnEmpire.Editor
 
             Transform topHud = RequireChild(root.transform, "PrototypeUI/SafeArea/TopHUD");
             Transform progressBar = RequireChild(topHud, "ProgressBar/Fill");
-            Transform settingsPlaceholder = RequireChild(topHud, "SettingsPlaceholder");
+            Transform settingsPlaceholder = RequireChild(topHud, "PausePlaceholder");
             Transform safeArea = RequireChild(root.transform, "PrototypeUI/SafeArea");
             Transform debugPanel = RequireChild(safeArea, "DebugPanel");
             Transform joystickRoot = RequireChild(safeArea, "VirtualJoystick");
@@ -1039,8 +1115,11 @@ namespace LawnEmpire.Editor
             }
 
             if (settingsPlaceholder.GetComponent<Image>() == null ||
+                RequireChild(settingsPlaceholder, "PauseBarLeft").GetComponent<Image>() == null ||
+                RequireChild(settingsPlaceholder, "PauseBarRight").GetComponent<Image>() == null ||
                 joystickRoot.GetComponent<Image>()?.sprite == null ||
-                joystickHandle.GetComponent<Image>()?.sprite == null)
+                joystickHandle.GetComponent<Image>()?.sprite == null ||
+                joystickRoot.GetComponent<CanvasGroup>() == null)
             {
                 throw new InvalidOperationException("Prototype HUD or joystick is missing a required visual reference.");
             }
@@ -1077,22 +1156,36 @@ namespace LawnEmpire.Editor
 
             RequireChild(mowerModel, "HandleAssembly");
             RequireChild(root.transform, "PushMower/CuttingOrigin");
+            RequireChild(root.transform, "PushMower/BlobShadow");
 
             Transform environment = RequireChild(root.transform, "Environment");
             RequireChild(environment, "SurroundingGround");
             RequireChild(environment, "LawnBorder");
+            RequireChild(environment, "Street");
+            RequireChild(environment, "Sidewalk");
             RequireChild(environment, "Driveway");
             RequireChild(environment, "FenceSections");
             RequireChild(environment, "FlowerBed");
             RequireChild(environment, "Shrubs");
             RequireChild(environment, "Mailbox");
-            RequireChild(environment, "BackgroundFrame");
+            Transform house = RequireChild(environment, "House");
+            RequireChild(house, "HouseFacade");
+            RequireChild(house, "FrontDoor");
+            RequireChild(house, "WindowLeft");
+            RequireChild(house, "WindowRight");
+            RequireChild(house, "RoofOverhang");
+            RequireChild(environment, "BackgroundSilhouettes");
             foreach (Renderer renderer in environment.GetComponentsInChildren<Renderer>(true))
             {
                 if ((GameObjectUtility.GetStaticEditorFlags(renderer.gameObject) & StaticEditorFlags.BatchingStatic) == 0)
                 {
                     throw new InvalidOperationException($"Environment renderer is not marked for static batching: {renderer.name}");
                 }
+            }
+
+            if (environment.GetComponentsInChildren<Collider>(true).Length != 0)
+            {
+                throw new InvalidOperationException("Decorative environment objects must not contain gameplay colliders.");
             }
 
             if (root.GetComponentsInChildren<ParticleSystem>(true).Length != 1 ||
@@ -1119,7 +1212,12 @@ namespace LawnEmpire.Editor
                 $"{MaterialFolder}/GrassParticle.mat",
                 EnvironmentGroundMaterialPath,
                 EnvironmentCreamMaterialPath,
-                ShrubMaterialPath
+                ShrubMaterialPath,
+                StreetMaterialPath,
+                ConcreteMaterialPath,
+                HouseWallMaterialPath,
+                WindowMaterialPath,
+                SoilMaterialPath
             };
             foreach (string path in requiredMaterialPaths)
             {

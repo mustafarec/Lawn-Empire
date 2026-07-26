@@ -59,18 +59,18 @@ Select released versions compatible with Unity 6.3 in Package Manager at install
 ## Milestone 2 prototype architecture
 
 - `LawnGrid` is a plain C# logical grid behind `ILawnCutSystem`. Cut count and progress are O(1); cutting checks only cells overlapping the mower's cutting circle.
-- `LawnGridVisual` uses one runtime-generated combined mesh. Cells have no MonoBehaviours, and mowing changes a retained vertex array without Instantiate, Destroy, LINQ, or a full-grid scan.
+- `LawnGridVisual` uses one continuous runtime mesh, one reusable logical-grid-sized R8 cut mask, and one shared material. Cells have no MonoBehaviours or materials; successful batches update only changed mask pixels.
 - Keyboard and virtual joystick adapters implement `IMovementInputSource`; `MovementInputRouter` normalizes and combines them before Rigidbody movement consumes the result.
 - `MowerCutDetector` owns world-to-grid cutting detection. UI, mower motion, lawn state, and feedback remain separate.
-- `PrototypeGameFlow` owns Initializing, Playing, and Completed transitions. UI presents progress and restart intent but does not decide completion.
+- `PrototypeGameFlow` owns Initializing, Playing, Completing, and Completed transitions. At the configurable threshold it disables input, completes the remaining logical cells once, animates presentation progress to 100%, requests the camera overview, and then reveals the panel.
 - Audio, camera, and haptic feedback use narrow interfaces. Missing clips and unsupported haptics are safe no-op cases.
 - Designer-facing lawn, mower, camera, and feedback settings are ScriptableObjects; mutable session state stays in runtime objects.
 
 ## Prototype performance envelope
 
-The default 12 x 18 metre lawn with 0.4 metre cells contains 1,350 logical cells and one grass mesh renderer. Normal mowing performs a small bounded cell-region check, one retained mesh upload per successful physics tick, and no continuous object creation or destruction. The development debug panel allocates display strings at 4 Hz and is disabled outside Editor/development builds.
+The default 12 x 18 metre lawn with 0.4 metre cells contains 1,350 logical cells and one grass mesh renderer. Normal mowing performs a small bounded cell-region check and one cut-mask upload per successful batch. The texture is not recreated, the continuous mesh is not rebuilt, and there is no continuous object creation, destruction, or full-grid scan. The one-time completion cleanup and restart may scan/reset the grid.
 
-Milestone 2.5 keeps that combined mesh and adds deterministic vertex colour plus small height variation; cut updates still upload retained vertex and colour arrays only after a successful cut batch. The procedural mower has one presentation behaviour, while the static environment pieces have no behaviours. UI is built once with uGUI and is not rebuilt during play or restart.
+Visual Revision 2 uses bilinear mask sampling, shader feathering, low-cost colour variation, height contrast, and cut striping without per-cell render state. The procedural mower has one presentation behaviour, while static environment pieces have no behaviours. UI is built once with uGUI and is not rebuilt during play or restart.
 
 The combined placeholder mesh is intended to prove interaction and presentation contrast, not production vegetation. After profiling representative phones, it can be replaced behind the lawn presentation boundary by chunked meshes, GPU instancing, a render-texture mask, or a shader-mask solution. Real-device profiling is still required before accepting sustained 60/30 FPS targets.
 
@@ -78,9 +78,9 @@ The combined placeholder mesh is intended to prove interaction and presentation 
 
 - `PrototypeUIController` presents progress, completion, and restart intent; it does not calculate progress or decide completion.
 - `MowerPresentation` rotates the four visual wheels and adds a restrained speed-based body response without changing Rigidbody motion or the cutting origin.
-- `LawnGridVisual` remains the only lawn renderer and uses one shared vertex-colour material.
+- `LawnGridVisual` remains the only lawn renderer and binds its reusable cut mask through a `MaterialPropertyBlock`.
 - `Environment` contains static, non-interactive placeholder primitives outside the mowing collider boundary.
-- Camera framing remains the existing orthographic follow architecture with portrait-specific configuration.
+- Camera framing remains the existing orthographic architecture with configurable mower/lawn-centre blend, portrait clamps, and one completion overview state.
 - See [Presentation Prototype](PRESENTATION_PROTOTYPE.md) for hierarchy, safe areas, replacement expectations, and visual review.
 
 ## Performance guardrails

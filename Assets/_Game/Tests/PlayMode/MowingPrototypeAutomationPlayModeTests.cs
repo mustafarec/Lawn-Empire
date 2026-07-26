@@ -133,6 +133,124 @@ namespace LawnEmpire.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CutMaskTracksSuccessfulCutsAndRestartWithoutReplacingLogicalProgress()
+        {
+            yield return LoadPrototype();
+            PrototypeContext context = CreateContext();
+            LawnGridVisual visual = RequireSingle<LawnGridVisual>();
+            Texture2D originalMask = visual.CutMask;
+
+            Assert.That(visual.CutMask, Is.Not.Null);
+            Assert.That(visual.CutMask.width, Is.EqualTo(context.Lawn.Grid.WidthCells));
+            Assert.That(visual.CutMask.height, Is.EqualTo(context.Lawn.Grid.LengthCells));
+            Assert.That(visual.CutMask.filterMode, Is.EqualTo(FilterMode.Bilinear));
+            Assert.That(visual.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.LessThan(context.Lawn.Grid.TotalCells * 2));
+            for (int z = 0; z < context.Lawn.Grid.LengthCells; z++)
+            {
+                for (int x = 0; x < context.Lawn.Grid.WidthCells; x++)
+                {
+                    Assert.That(visual.IsMaskCut(x, z), Is.False, $"Mask cell ({x}, {z}) did not initialize uncut.");
+                }
+            }
+
+            int applyCount = visual.MaskApplyCount;
+            Assert.That(context.Lawn.TryCutCell(2, 3, out _), Is.True);
+            Assert.That(context.Lawn.TryCutCell(3, 3, out _), Is.True);
+            context.Lawn.CommitCutBatch(2);
+
+            Assert.That(context.Lawn.Grid.IsCut(2, 3), Is.True);
+            Assert.That(context.Lawn.Grid.IsCut(3, 3), Is.True);
+            Assert.That(context.Lawn.Grid.Progress, Is.EqualTo(2f / context.Lawn.Grid.TotalCells));
+            Assert.That(visual.IsMaskCut(2, 3), Is.True);
+            Assert.That(visual.IsMaskCut(3, 3), Is.True);
+            Assert.That(visual.IsMaskCut(4, 3), Is.False);
+            Assert.That(visual.MaskApplyCount, Is.EqualTo(applyCount + 1));
+
+            context.Flow.RestartPrototype();
+            Assert.That(context.Lawn.Grid.Progress, Is.Zero);
+            Assert.That(visual.CutMask, Is.SameAs(originalMask));
+            Assert.That(visual.IsMaskCut(2, 3), Is.False);
+            Assert.That(visual.IsMaskCut(3, 3), Is.False);
+            Assert.That(visual.MaskApplyCount, Is.EqualTo(applyCount + 2));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator ThresholdCleanupPresentsExactlyOneLogicalHundredPercentCompletion()
+        {
+            yield return LoadPrototype();
+            PrototypeContext context = CreateContext();
+            IsometricFollowCamera followCamera = RequireSingle<IsometricFollowCamera>();
+            int completionEvents = 0;
+            context.Flow.CompletionPresented += () => completionEvents++;
+
+            int targetCutCells = Mathf.CeilToInt(context.Lawn.Grid.TotalCells * context.Lawn.Config.CompletionThreshold);
+            int newlyCut = 0;
+            for (int z = 0; z < context.Lawn.Grid.LengthCells && newlyCut < targetCutCells; z++)
+            {
+                for (int x = 0; x < context.Lawn.Grid.WidthCells && newlyCut < targetCutCells; x++)
+                {
+                    if (context.Lawn.TryCutCell(x, z, out _))
+                    {
+                        newlyCut++;
+                    }
+                }
+            }
+
+            context.Lawn.CommitCutBatch(newlyCut);
+            Assert.That(context.Flow.State, Is.EqualTo(PrototypeState.Completing));
+            Assert.That(context.Mower.InputEnabled, Is.False);
+            float completionTimeout = Time.realtimeSinceStartup + 3f;
+            while (context.Flow.State != PrototypeState.Completed && Time.realtimeSinceStartup < completionTimeout)
+            {
+                yield return null;
+            }
+
+            Assert.That(context.Flow.State, Is.EqualTo(PrototypeState.Completed));
+            Assert.That(context.Lawn.Grid.CutCells, Is.EqualTo(context.Lawn.Grid.TotalCells));
+            Assert.That(context.Lawn.Grid.Progress, Is.EqualTo(1f));
+            Assert.That(context.Ui.ProgressText.text, Is.EqualTo("100%"));
+            Assert.That(context.Ui.CompletionPercentageText.text, Is.EqualTo("100%"));
+            Assert.That(context.Ui.IsCompletionVisible, Is.True);
+            Assert.That(context.Flow.CompletionPresentationCount, Is.EqualTo(1));
+            Assert.That(completionEvents, Is.EqualTo(1));
+            Assert.That(followCamera.CompletionOverviewActive, Is.True);
+            Assert.That(followCamera.CompletionActivationCount, Is.EqualTo(1));
+
+            context.Lawn.CommitCutBatch(0);
+            yield return null;
+            Assert.That(context.Flow.CompletionPresentationCount, Is.EqualTo(1));
+            Assert.That(completionEvents, Is.EqualTo(1));
+            Assert.That(followCamera.CompletionActivationCount, Is.EqualTo(1));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator CameraFocusAndJoystickPresentationStayInsideConfiguredBoundaries()
+        {
+            yield return LoadPrototype();
+            PrototypeContext context = CreateContext();
+            IsometricFollowCamera followCamera = RequireSingle<IsometricFollowCamera>();
+            CanvasGroup joystickVisual = context.Joystick.GetComponent<CanvasGroup>();
+
+            context.Mower.ResetTo(new Vector3(100f, context.Mower.transform.position.y, 100f), Quaternion.identity);
+            yield return null;
+            Assert.That(followCamera.IsCurrentFocusInsideFramingBounds, Is.True);
+
+            Assert.That(joystickVisual, Is.Not.Null);
+            Assert.That(joystickVisual.alpha, Is.EqualTo(context.Joystick.IdleOpacity).Within(0.001f));
+            PointerEventData pointer = new PointerEventData(EventSystem.current);
+            context.Joystick.OnPointerDown(pointer);
+            Assert.That(context.Joystick.IsActivePresentation, Is.True);
+            Assert.That(joystickVisual.alpha, Is.EqualTo(context.Joystick.ActiveOpacity).Within(0.001f));
+            context.Joystick.OnPointerUp(pointer);
+            Assert.That(context.Joystick.ReadMovement(), Is.EqualTo(Vector2.zero));
+            Assert.That(context.Joystick.IsActivePresentation, Is.False);
+            Assert.That(joystickVisual.alpha, Is.EqualTo(context.Joystick.IdleOpacity).Within(0.001f));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
         public IEnumerator PresentationHierarchyReferencesAndDefaultsAreValid()
         {
             yield return LoadPrototype();
@@ -154,7 +272,9 @@ namespace LawnEmpire.Tests.PlayMode
             Assert.That(ui.ProgressText.transform.parent, Is.EqualTo(topHud));
             Assert.That(ui.ProgressFill.transform, Is.EqualTo(RequireChild(topHud, "ProgressBar/Fill")));
             RequireChild(topHud, "JobLabel");
-            RequireChild(topHud, "SettingsPlaceholder");
+            Transform pause = RequireChild(topHud, "PausePlaceholder");
+            RequireChild(pause, "PauseBarLeft");
+            RequireChild(pause, "PauseBarRight");
 
             RectTransform joystickRect = joystick.GetComponent<RectTransform>();
             RectTransform joystickHandle = RequireChild(joystickRect, "Handle").GetComponent<RectTransform>();
@@ -175,26 +295,38 @@ namespace LawnEmpire.Tests.PlayMode
             AssertRendererMaterial(RequireChild(wheels, "WheelRearRight"));
             RequireChild(mowerModel, "HandleAssembly");
             RequireChild(root.transform, "PushMower/CuttingOrigin");
+            AssertRendererMaterial(RequireChild(root.transform, "PushMower/BlobShadow"));
 
             Transform environment = RequireChild(root.transform, "Environment");
             string[] environmentChildren =
             {
                 "SurroundingGround",
                 "LawnBorder",
+                "Street",
+                "Sidewalk",
                 "Driveway",
                 "FenceSections",
                 "FlowerBed",
                 "Shrubs",
                 "Mailbox",
-                "BackgroundFrame"
+                "House",
+                "BackgroundSilhouettes"
             };
             foreach (string childName in environmentChildren)
             {
                 RequireChild(environment, childName);
             }
 
+            Transform house = RequireChild(environment, "House");
+            RequireChild(house, "HouseFacade");
+            RequireChild(house, "FrontDoor");
+            RequireChild(house, "WindowLeft");
+            RequireChild(house, "WindowRight");
+            RequireChild(house, "RoofOverhang");
+
             Renderer[] environmentRenderers = environment.GetComponentsInChildren<Renderer>(true);
             Assert.That(environmentRenderers, Is.Not.Empty);
+            Assert.That(environment.GetComponentsInChildren<Collider>(true), Is.Empty);
             foreach (Renderer renderer in environmentRenderers)
             {
                 Assert.That(renderer.sharedMaterial, Is.Not.Null, $"{renderer.name} is missing its shared material.");
@@ -292,8 +424,12 @@ namespace LawnEmpire.Tests.PlayMode
             }
 
             driver.Stop();
-            yield return new WaitForFixedUpdate();
-            Observe(context, observation);
+            float completionTimeout = Time.realtimeSinceStartup + 3f;
+            while (context.Flow.State != PrototypeState.Completed && Time.realtimeSinceStartup < completionTimeout)
+            {
+                yield return null;
+                Observe(context, observation);
+            }
         }
 
         private static IEnumerator DriveTo(PrototypeContext context, AutomationJoystickDriver driver, RunObservation observation, Vector3 target)
@@ -339,10 +475,13 @@ namespace LawnEmpire.Tests.PlayMode
         private static void AssertCompletedOnce(PrototypeContext context, RunObservation observation)
         {
             Assert.That(context.Lawn.Grid.Progress, Is.GreaterThanOrEqualTo(context.Lawn.Config.CompletionThreshold));
+            Assert.That(context.Lawn.Grid.Progress, Is.EqualTo(1f));
             Assert.That(context.Flow.State, Is.EqualTo(PrototypeState.Completed));
             Assert.That(observation.CompletionTransitions, Is.EqualTo(1));
             Assert.That(context.Mower.InputEnabled, Is.False);
             Assert.That(context.Ui.IsCompletionVisible, Is.True);
+            Assert.That(context.Ui.CompletionPercentageText.text, Is.EqualTo("100%"));
+            Assert.That(context.Flow.CompletionPresentationCount, Is.EqualTo(1));
         }
 
         private static void AssertReset(PrototypeContext context, Vector3 startPosition, Quaternion startRotation)

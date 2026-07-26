@@ -9,32 +9,45 @@ namespace LawnEmpire.Gameplay.Player
     {
         [SerializeField] private CameraConfig config;
         [SerializeField] private Transform target;
+        [SerializeField] private Transform lawnCenter;
 
+        private Camera _camera;
         private Vector3 _velocity;
+        private float _orthographicVelocity;
         private float _bumpStrength;
         private float _bumpRemaining;
         private float _bumpDuration;
 
-        public bool IsConfigured => config != null && target != null;
+        public bool IsConfigured => config != null && target != null && lawnCenter != null;
+        public bool CompletionOverviewActive { get; private set; }
+        public int CompletionActivationCount { get; private set; }
+        public Vector3 CurrentFocus { get; private set; }
+        public float CompletionRevealDelay => config == null ? 0f : config.CompletionRevealDelay;
+        public bool IsCurrentFocusInsideFramingBounds =>
+            config != null &&
+            lawnCenter != null &&
+            Mathf.Abs(CurrentFocus.x - lawnCenter.position.x) <= config.FramingHalfExtents.x + 0.001f &&
+            Mathf.Abs(CurrentFocus.z - lawnCenter.position.z) <= config.FramingHalfExtents.y + 0.001f;
 
-        public void Configure(CameraConfig cameraConfig, Transform followTarget)
+        public void Configure(CameraConfig cameraConfig, Transform followTarget, Transform lawnCenterTarget)
         {
             config = cameraConfig;
             target = followTarget;
+            lawnCenter = lawnCenterTarget;
         }
 
         private void Start()
         {
             if (!IsConfigured)
             {
-                Debug.LogError("IsometricFollowCamera requires a camera config and target.", this);
+                Debug.LogError("IsometricFollowCamera requires a camera config, mower target, and lawn centre.", this);
                 enabled = false;
                 return;
             }
 
-            Camera cameraComponent = GetComponent<Camera>();
-            cameraComponent.orthographic = true;
-            cameraComponent.orthographicSize = config.OrthographicSize;
+            _camera = GetComponent<Camera>();
+            _camera.orthographic = true;
+            _camera.orthographicSize = config.OrthographicSize;
             SnapToTarget();
         }
 
@@ -45,8 +58,15 @@ namespace LawnEmpire.Gameplay.Player
                 return;
             }
 
-            Vector3 desiredPosition = target.position + config.Offset;
-            Vector3 smoothedPosition = Vector3.SmoothDamp(transform.position, desiredPosition, ref _velocity, config.Damping);
+            CurrentFocus = CompletionOverviewActive ? lawnCenter.position : CalculateFollowFocus();
+            Vector3 desiredPosition = CurrentFocus + config.Offset;
+            Vector3 smoothedPosition = Vector3.SmoothDamp(
+                transform.position,
+                desiredPosition,
+                ref _velocity,
+                config.Damping,
+                Mathf.Infinity,
+                Time.unscaledDeltaTime);
             Vector3 bump = Vector3.zero;
 
             if (_bumpRemaining > 0f)
@@ -57,7 +77,44 @@ namespace LawnEmpire.Gameplay.Player
             }
 
             transform.position = smoothedPosition + bump;
-            transform.rotation = Quaternion.LookRotation(target.position + config.LookTargetOffset - transform.position, Vector3.up);
+            transform.rotation = Quaternion.LookRotation(CurrentFocus + config.LookTargetOffset - transform.position, Vector3.up);
+
+            if (_camera == null)
+            {
+                _camera = GetComponent<Camera>();
+            }
+
+            float desiredSize = CompletionOverviewActive ? config.CompletionOrthographicSize : config.OrthographicSize;
+            _camera.orthographicSize = Mathf.SmoothDamp(
+                _camera.orthographicSize,
+                desiredSize,
+                ref _orthographicVelocity,
+                config.Damping * 2f,
+                Mathf.Infinity,
+                Time.unscaledDeltaTime);
+        }
+
+        public void BeginCompletionOverview()
+        {
+            if (CompletionOverviewActive)
+            {
+                return;
+            }
+
+            CompletionOverviewActive = true;
+            CompletionActivationCount++;
+            ResetFeedback();
+        }
+
+        public void ResetCompletionOverview()
+        {
+            CompletionOverviewActive = false;
+            CompletionActivationCount = 0;
+            ResetFeedback();
+            if (IsConfigured && isActiveAndEnabled)
+            {
+                SnapToTarget();
+            }
         }
 
         public void Bump(float strength, float duration)
@@ -73,11 +130,32 @@ namespace LawnEmpire.Gameplay.Player
             _bumpRemaining = 0f;
         }
 
+        private Vector3 CalculateFollowFocus()
+        {
+            Vector3 mowerFocus = target.position + target.forward * config.ForwardVisibility;
+            Vector3 focus = Vector3.Lerp(lawnCenter.position, mowerFocus, config.MowerTargetWeight);
+            Vector2 extents = config.FramingHalfExtents;
+            focus.x = Mathf.Clamp(focus.x, lawnCenter.position.x - extents.x, lawnCenter.position.x + extents.x);
+            focus.z = Mathf.Clamp(focus.z, lawnCenter.position.z - extents.y, lawnCenter.position.z + extents.y);
+            focus.y = lawnCenter.position.y;
+            return focus;
+        }
+
         private void SnapToTarget()
         {
-            transform.position = target.position + config.Offset;
-            transform.rotation = Quaternion.LookRotation(target.position + config.LookTargetOffset - transform.position, Vector3.up);
+            CurrentFocus = CompletionOverviewActive ? lawnCenter.position : CalculateFollowFocus();
+            transform.position = CurrentFocus + config.Offset;
+            transform.rotation = Quaternion.LookRotation(CurrentFocus + config.LookTargetOffset - transform.position, Vector3.up);
             _velocity = Vector3.zero;
+            _orthographicVelocity = 0f;
+            if (_camera == null)
+            {
+                _camera = GetComponent<Camera>();
+            }
+
+            _camera.orthographicSize = CompletionOverviewActive
+                ? config.CompletionOrthographicSize
+                : config.OrthographicSize;
         }
     }
 }

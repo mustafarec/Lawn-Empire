@@ -12,12 +12,12 @@ The project is portrait-only. Milestone 2.5 contains only the generated `Prototy
 
 1. In Unity, run **Tools > Lawn Empire > Build Mowing Prototype**. The command safely creates or refreshes `Assets/_Game/Scenes/Prototype_Mowing.unity`, required configuration assets, shared placeholder materials, portrait UI, procedural mower, suburban environment, and Build Settings entry.
 2. Open `Prototype_Mowing` and enter Play Mode.
-3. Move with **WASD**, the **arrow keys**, or the lower-left virtual joystick. Crossing uncut grass increases the percentage; the prototype completes at 90% by default.
+3. Move with **WASD**, the **arrow keys**, or the lower-left virtual joystick. Crossing uncut grass increases the percentage; at the configurable 90% default threshold a short cleanup/overview presentation resolves the logical lawn to 100%.
 4. Use the completion panel's **Mow Again** button to reset the lawn and mower without reloading the scene.
 
 Designer-facing values live in `Assets/_Game/Data/Prototype`: lawn dimensions/cell size/completion threshold, mower speed/acceleration/cutting width, camera framing, and feedback rate limits. Development diagnostics are hidden by default but remain available through `PrototypeDebugPanel.enabledForDevelopment`. The prototype remains functional when no audio clip or haptic implementation is assigned.
 
-Run Edit Mode and Play Mode tests from **Window > General > Test Runner**. The Edit Mode suite validates deterministic lawn state; Play Mode validates generated presentation references, portrait safe-area layout, completion/restart wiring, two automated mowing runs, 25 restarts, and stable object counts.
+Run Edit Mode and Play Mode tests from **Window > General > Test Runner**. The Edit Mode suite validates deterministic lawn state; Play Mode validates the reusable cut mask, generated presentation references, portrait safe-area layout, cleanup-to-100 completion/restart wiring, bounded camera framing, two automated mowing runs, 25 restarts, and stable object counts.
 
 ## Build
 

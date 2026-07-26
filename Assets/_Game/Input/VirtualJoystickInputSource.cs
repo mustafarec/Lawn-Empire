@@ -7,17 +7,32 @@ namespace LawnEmpire.Input
     {
         [SerializeField] private RectTransform background;
         [SerializeField] private RectTransform handle;
+        [SerializeField] private CanvasGroup visualGroup;
         [SerializeField, Min(1f)] private float movementRange = 75f;
+        [SerializeField, Range(0f, 1f)] private float idleOpacity = 0.52f;
+        [SerializeField, Range(0f, 1f)] private float activeOpacity = 0.95f;
 
         private Vector2 _value;
 
-        public bool IsConfigured => background != null && handle != null;
+        public bool IsConfigured => background != null && handle != null && visualGroup != null;
+        public bool IsActivePresentation { get; private set; }
+        public float IdleOpacity => idleOpacity;
+        public float ActiveOpacity => activeOpacity;
 
-        public void Configure(RectTransform joystickBackground, RectTransform joystickHandle, float range)
+        public void Configure(
+            RectTransform joystickBackground,
+            RectTransform joystickHandle,
+            CanvasGroup group,
+            float range,
+            float idleAlpha,
+            float activeAlpha)
         {
             background = joystickBackground;
             handle = joystickHandle;
+            visualGroup = group;
             movementRange = Mathf.Max(1f, range);
+            idleOpacity = Mathf.Clamp01(idleAlpha);
+            activeOpacity = Mathf.Clamp(activeAlpha, idleOpacity, 1f);
         }
 
         public Vector2 ReadMovement()
@@ -27,6 +42,7 @@ namespace LawnEmpire.Input
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            SetActivePresentation(true);
             OnDrag(eventData);
         }
 
@@ -42,6 +58,7 @@ namespace LawnEmpire.Input
                 return;
             }
 
+            SetActivePresentation(true);
             Vector2 radius = background.rect.size * 0.5f;
             if (radius.x <= 0f || radius.y <= 0f)
             {
@@ -57,6 +74,7 @@ namespace LawnEmpire.Input
         public void OnPointerUp(PointerEventData eventData)
         {
             _value = Vector2.zero;
+            SetActivePresentation(false);
             if (handle != null)
             {
                 handle.anchoredPosition = Vector2.zero;
@@ -66,9 +84,19 @@ namespace LawnEmpire.Input
         private void OnDisable()
         {
             _value = Vector2.zero;
+            SetActivePresentation(false);
             if (handle != null)
             {
                 handle.anchoredPosition = Vector2.zero;
+            }
+        }
+
+        private void SetActivePresentation(bool active)
+        {
+            IsActivePresentation = active;
+            if (visualGroup != null)
+            {
+                visualGroup.alpha = active ? activeOpacity : idleOpacity;
             }
         }
     }

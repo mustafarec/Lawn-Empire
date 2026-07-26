@@ -79,3 +79,11 @@ Use this log for decisions that affect future implementation. Add the date, stat
 - **Context:** The mowing prototype needs coherent portrait presentation for internal playtests and advertising-concept capture without starting the vertical slice.
 - **Decision:** Keep the existing gameplay/input architecture and use built-in uGUI, one vertex-coloured lawn mesh, a procedural primitive mower, static suburban placeholder primitives, and the existing orthographic follow camera.
 - **Consequence:** No package or gameplay system is added; authored UI art, font, mower/environment models, audio, and production vegetation remain later replacements after visual and device review.
+
+## ADR-011: Milestone 2.5 Visual Revision 2
+
+- **Date:** 2026-07-26
+- **Status:** Accepted
+- **Context:** Portrait screenshots exposed logical-grid edges, unstable edge composition, weak suburban framing, and a 90% completion result.
+- **Decision:** Keep `LawnGrid` authoritative while rendering one reusable bilinear cut mask in the existing lawn visual; clamp a mower/lawn-centre blended orthographic camera; and resolve threshold completion to logical 100% before the delayed overview and panel.
+- **Consequence:** The revision adds no package or gameplay economy. The mask updates only on successful batches, restart reuses it, environment primitives remain static placeholders, and subjective quality still requires exact 1080x1920 and real-device review.

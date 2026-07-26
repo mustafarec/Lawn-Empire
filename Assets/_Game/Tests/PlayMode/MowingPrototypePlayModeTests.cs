@@ -45,11 +45,17 @@ namespace LawnEmpire.Tests.PlayMode
             }
 
             lawn.CommitCutBatch(newlyCut);
-            yield return null;
+            float completionTimeout = Time.realtimeSinceStartup + 3f;
+            while (flow.State != PrototypeState.Completed && Time.realtimeSinceStartup < completionTimeout)
+            {
+                yield return null;
+            }
 
             Assert.That(flow.State, Is.EqualTo(PrototypeState.Completed));
+            Assert.That(lawn.Grid.Progress, Is.EqualTo(1f));
             Assert.That(mower.InputEnabled, Is.False);
             Assert.That(ui.IsCompletionVisible, Is.True);
+            Assert.That(ui.CompletionPercentageText.text, Is.EqualTo("100%"));
 
             ui.RestartButton.onClick.Invoke();
             yield return null;

@@ -86,6 +86,30 @@ namespace LawnEmpire.Gameplay.Lawn
             ProgressChanged?.Invoke(0f);
         }
 
+        public int CompleteRemainingCells()
+        {
+            if (_grid == null)
+            {
+                return 0;
+            }
+
+            int newlyCut = 0;
+            for (int z = 0; z < _grid.LengthCells; z++)
+            {
+                for (int x = 0; x < _grid.WidthCells; x++)
+                {
+                    if (_grid.TryCutCell(x, z))
+                    {
+                        visual.SetCellCutState(x, z, true);
+                        newlyCut++;
+                    }
+                }
+            }
+
+            CommitCutBatch(newlyCut);
+            return newlyCut;
+        }
+
         public Vector3 GetCellWorldCenter(int x, int z)
         {
             if (config == null)

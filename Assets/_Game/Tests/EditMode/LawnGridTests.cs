@@ -116,14 +116,14 @@ namespace LawnEmpire.Tests.EditMode
         }
 
         [Test]
-        public void ThousandCellLawnRemainsIdempotentAtEdges()
+        public void ThirteenHundredFiftyCellLawnRemainsIdempotentAtEdges()
         {
-            LawnGrid lawn = new LawnGrid(40, 25);
+            LawnGrid lawn = new LawnGrid(45, 30);
 
-            Assert.That(lawn.TotalCells, Is.EqualTo(1000));
+            Assert.That(lawn.TotalCells, Is.EqualTo(1350));
             Assert.That(lawn.CutRectangle(-10, -10, 0, 0), Is.EqualTo(1));
-            Assert.That(lawn.CutRectangle(39, 24, 50, 50), Is.EqualTo(1));
-            Assert.That(lawn.CutRectangle(-10, -10, 50, 50), Is.EqualTo(998));
+            Assert.That(lawn.CutRectangle(44, 29, 50, 50), Is.EqualTo(1));
+            Assert.That(lawn.CutRectangle(-10, -10, 50, 50), Is.EqualTo(1348));
             Assert.That(lawn.CutRectangle(-10, -10, 50, 50), Is.Zero);
             Assert.That(lawn.CutCells, Is.EqualTo(lawn.TotalCells));
         }
