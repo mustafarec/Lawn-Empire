@@ -85,6 +85,16 @@ The primitives use shared warm wall, concrete, asphalt, soil, cream, shrub, oran
 - No authored audio clip is assigned, and haptics remain the safe no-op fallback.
 - Subjective polish, shadow quality, safe areas, touch feel, thermal behaviour, and sustained frame rate require real-device review.
 
+## Visual Revision 3 corrections
+
+The lawn still uses the deterministic logical grid and its one reusable bilinear R8 cut mask. Revision 3 changes only shader presentation: uncut grass is brighter and a little more varied, while cut grass is about 18% calmer in perceived value with lower-contrast directional stripes. Mask batching, soft boundaries, and the no-per-cell-object/material rule are unchanged.
+
+The portrait follow camera keeps its mower/lawn-centre blend but uses tighter framing bounds, a more elevated offset, and a smaller normal orthographic size. Completion retains its wider overview. The surrounding neutral ground extends below the street so normal edge play does not reveal the camera's fallback colour.
+
+The directional light is higher and uses restrained soft shadows. Mower and decorative environment renderers do not cast real-time shadows; `PushMower/BlobShadow` is the sole mower contact cue. This avoids long shadows over the lawn without adding a post-processing or screen-space shadow feature.
+
+`TopHUD` now has its own `CanvasGroup`; `PrototypeUIController` hides it and the existing joystick presentation as completion begins, then restores both on restart. The joystick remains the same input source. The completion card uses larger gold star badges with a stronger built-in unscaled sequential bounce, a warmer rounded card, and a larger action button; it still carries no reward meaning.
+
 ## Exact 1080x1920 screenshot review
 
 1. Run **Tools > Lawn Empire > Build Mowing Prototype** twice, validate the scene, and open `Prototype_Mowing`.
@@ -92,5 +102,6 @@ The primitives use shared warm wall, concrete, asphalt, soil, cream, shrub, oran
 3. Capture four PNGs at exactly 1080x1920: untouched yard, an edge-mowing camera position, a partial curved/diagonal cut path, and the 100% completion card after the overview delay.
 4. At 100% zoom, check that logical cells do not read as a checkerboard and cut edges are softened without making mowing paths ambiguous.
 5. Check mower silhouette, wheel/handle separation, blob shadow, front direction, lawn bounds, house share of frame, street/sidewalk/driveway connection, and absence of empty grey dominance.
-6. Check HUD padding, thicker progress bar, pause icon, idle/active joystick opacity, completion hierarchy, sequential stars, and all safe-area edges.
-7. Repeat on at least one notched Android device and one iOS device. Record screenshots and Unity Profiler observations; automated tests do not certify subjective visual quality.
+6. Check that normal play keeps outside-yard context below roughly one quarter of the frame, that the lawn remains readable beside the house without long black shadows, and that no blue fallback region appears at the lower edge.
+7. Check HUD padding, thicker progress bar, pause icon, idle/active joystick opacity, completion hierarchy, sequential stars, and all safe-area edges. At completion, verify the HUD and joystick disappear before the card; tap Mow Again and verify both return at once.
+8. Repeat on at least one notched Android device and one iOS device. Record screenshots and Unity Profiler observations; automated tests do not certify subjective visual quality.

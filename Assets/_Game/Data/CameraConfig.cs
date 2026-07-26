@@ -5,14 +5,14 @@ namespace LawnEmpire.Data
     [CreateAssetMenu(menuName = "Lawn Empire/Prototype/Camera Config", fileName = "CameraConfig")]
     public sealed class CameraConfig : ScriptableObject
     {
-        [SerializeField] private Vector3 offset = new Vector3(6.2f, 10.8f, -9.2f);
-        [SerializeField] private Vector3 lookTargetOffset = new Vector3(0f, 0.35f, 0f);
+        [SerializeField] private Vector3 offset = new Vector3(5.7f, 12.2f, -7.4f);
+        [SerializeField] private Vector3 lookTargetOffset = new Vector3(0f, 0.4f, 1.55f);
         [SerializeField, Min(0.01f)] private float damping = 0.16f;
-        [SerializeField, Min(1f)] private float orthographicSize = 9.1f;
+        [SerializeField, Min(1f)] private float orthographicSize = 8.6f;
         [SerializeField, Range(0f, 1f)] private float mowerTargetWeight = 0.72f;
         [SerializeField, Min(0f)] private float forwardVisibility = 1.25f;
-        [SerializeField] private Vector2 framingHalfExtents = new Vector2(3.1f, 5.2f);
-        [SerializeField, Min(1f)] private float completionOrthographicSize = 11.2f;
+        [SerializeField] private Vector2 framingHalfExtents = new Vector2(2.55f, 4.3f);
+        [SerializeField, Min(1f)] private float completionOrthographicSize = 10.8f;
         [SerializeField, Min(0f)] private float completionRevealDelay = 0.7f;
 
         public Vector3 Offset => offset;

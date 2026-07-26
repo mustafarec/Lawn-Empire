@@ -126,12 +126,17 @@ namespace LawnEmpire.Editor
             Material houseWallMaterial = GetOrCreateMaterial(HouseWallMaterialPath, litShader, new Color(0.86f, 0.61f, 0.39f));
             Material windowMaterial = GetOrCreateMaterial(WindowMaterialPath, litShader, new Color(0.16f, 0.32f, 0.38f));
             Material soilMaterial = GetOrCreateMaterial(SoilMaterialPath, litShader, new Color(0.3f, 0.18f, 0.1f));
-            grassMaterial.SetColor("_UncutColor", new Color(0.19f, 0.55f, 0.12f));
-            grassMaterial.SetColor("_CutColor", new Color(0.12f, 0.33f, 0.085f));
+            grassMaterial.SetColor("_UncutColor", new Color(0.24f, 0.62f, 0.16f));
+            grassMaterial.SetColor("_CutColor", new Color(0.2f, 0.51f, 0.14f));
+            environmentGroundMaterial.SetColor("_BaseColor", new Color(0.47f, 0.5f, 0.36f));
+            streetMaterial.SetColor("_BaseColor", new Color(0.24f, 0.25f, 0.24f));
+            concreteMaterial.SetColor("_BaseColor", new Color(0.72f, 0.7f, 0.62f));
             EditorUtility.SetDirty(grassMaterial);
+            EditorUtility.SetDirty(environmentGroundMaterial);
+            EditorUtility.SetDirty(streetMaterial);
+            EditorUtility.SetDirty(concreteMaterial);
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
             lawnConfig = RequireAsset<LawnPrototypeConfig>($"{DataFolder}/LawnPrototypeConfig.asset");
             mowerConfig = RequireAsset<MowerConfig>($"{DataFolder}/MowerConfig.asset");
             cameraConfig = RequireAsset<CameraConfig>($"{DataFolder}/CameraConfig.asset");
@@ -235,7 +240,6 @@ namespace LawnEmpire.Editor
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
             scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             ValidateSceneOrThrow(scene);
             Selection.activeGameObject = FindRoot(scene, SceneRootName);
@@ -309,8 +313,8 @@ namespace LawnEmpire.Editor
             CreateCube(
                 "SurroundingGround",
                 environment.transform,
-                new Vector3(0.5f, -0.36f, 1f),
-                new Vector3(config.Width + 13f, 0.5f, config.Length + 14f),
+                new Vector3(0.5f, -0.36f, 0.5f),
+                new Vector3(config.Width + 15f, 0.5f, config.Length + 22f),
                 groundMaterial,
                 false);
 
@@ -387,6 +391,8 @@ namespace LawnEmpire.Editor
             {
                 GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.BatchingStatic);
             }
+
+            DisableRealtimeShadows(environment.transform);
         }
 
         private static MowerMovementController BuildMower(
@@ -459,6 +465,7 @@ namespace LawnEmpire.Editor
             movement.Configure(config, input);
             MowerPresentation presentation = mowerRoot.AddComponent<MowerPresentation>();
             presentation.Configure(movement, model.transform, wheels);
+            DisableRealtimeShadows(mowerRoot.transform);
             MarkDirty(rigidbody, collider, movement, presentation);
             return movement;
         }
@@ -472,7 +479,7 @@ namespace LawnEmpire.Editor
             camera.orthographic = true;
             camera.orthographicSize = config.OrthographicSize;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.52f, 0.68f, 0.72f);
+            camera.backgroundColor = new Color(0.55f, 0.58f, 0.52f);
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 100f;
 
@@ -547,7 +554,8 @@ namespace LawnEmpire.Editor
             RectTransform safeArea = CreateRect("SafeArea", canvasObject.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             safeArea.gameObject.AddComponent<SafeAreaFitter>();
 
-            RectTransform topHud = CreateRect("TopHUD", safeArea, new Vector2(0.055f, 0.925f), new Vector2(0.945f, 0.978f), Vector2.zero, Vector2.zero);
+            RectTransform topHud = CreateRect("TopHUD", safeArea, new Vector2(0.055f, 0.918f), new Vector2(0.945f, 0.98f), Vector2.zero, Vector2.zero);
+            CanvasGroup topHudCanvasGroup = topHud.gameObject.AddComponent<CanvasGroup>();
             Image topHudImage = topHud.gameObject.AddComponent<Image>();
             topHudImage.sprite = roundedSprite;
             topHudImage.type = Image.Type.Sliced;
@@ -555,17 +563,17 @@ namespace LawnEmpire.Editor
             topHudImage.raycastTarget = false;
             AddShadow(topHud.gameObject, new Color(0f, 0f, 0f, 0.18f), new Vector2(0f, -5f));
 
-            Text jobLabel = CreateText("JobLabel", topHud, font, "Front Yard", 23, TextAnchor.MiddleLeft);
+            Text jobLabel = CreateText("JobLabel", topHud, font, "Front Yard", 27, TextAnchor.MiddleLeft);
             jobLabel.color = new Color(forest.r, forest.g, forest.b, 0.78f);
             jobLabel.fontStyle = FontStyle.Bold;
-            SetStretch(jobLabel.rectTransform, new Vector2(0.05f, 0.48f), new Vector2(0.48f, 0.94f), Vector2.zero, Vector2.zero);
+            SetStretch(jobLabel.rectTransform, new Vector2(0.055f, 0.48f), new Vector2(0.5f, 0.94f), Vector2.zero, Vector2.zero);
 
-            Text progressText = CreateText("ProgressText", topHud, font, "0%", 52, TextAnchor.MiddleRight);
+            Text progressText = CreateText("ProgressText", topHud, font, "0%", 60, TextAnchor.MiddleRight);
             progressText.color = forest;
             progressText.fontStyle = FontStyle.Bold;
-            SetStretch(progressText.rectTransform, new Vector2(0.48f, 0.4f), new Vector2(0.84f, 0.98f), Vector2.zero, Vector2.zero);
+            SetStretch(progressText.rectTransform, new Vector2(0.48f, 0.38f), new Vector2(0.84f, 0.98f), Vector2.zero, Vector2.zero);
 
-            RectTransform barBackground = CreateRect("ProgressBar", topHud, new Vector2(0.05f, 0.11f), new Vector2(0.84f, 0.35f), Vector2.zero, Vector2.zero);
+            RectTransform barBackground = CreateRect("ProgressBar", topHud, new Vector2(0.055f, 0.1f), new Vector2(0.84f, 0.4f), Vector2.zero, Vector2.zero);
             Image barBackgroundImage = barBackground.gameObject.AddComponent<Image>();
             barBackgroundImage.sprite = roundedSprite;
             barBackgroundImage.type = Image.Type.Sliced;
@@ -584,8 +592,8 @@ namespace LawnEmpire.Editor
                 topHud,
                 new Vector2(1f, 0.5f),
                 new Vector2(1f, 0.5f),
-                new Vector2(-25f, 0f),
-                new Vector2(64f, 64f));
+                new Vector2(-27f, 0f),
+                new Vector2(60f, 60f));
             Image settingsImage = settingsPlaceholder.gameObject.AddComponent<Image>();
             settingsImage.sprite = circleSprite;
             settingsImage.color = forest;
@@ -648,34 +656,38 @@ namespace LawnEmpire.Editor
             RectTransform completionSafeArea = CreateRect("CompletionSafeArea", completionPanel, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             completionSafeArea.gameObject.AddComponent<SafeAreaFitter>();
 
-            RectTransform completionCard = CreateRect("CompletionCard", completionSafeArea, new Vector2(0.085f, 0.3f), new Vector2(0.915f, 0.7f), Vector2.zero, Vector2.zero);
+            RectTransform completionCard = CreateRect("CompletionCard", completionSafeArea, new Vector2(0.075f, 0.275f), new Vector2(0.925f, 0.725f), Vector2.zero, Vector2.zero);
             Image completionBackground = completionCard.gameObject.AddComponent<Image>();
             completionBackground.sprite = roundedSprite;
             completionBackground.type = Image.Type.Sliced;
             completionBackground.color = cream;
             AddShadow(completionCard.gameObject, new Color(0f, 0f, 0f, 0.38f), new Vector2(0f, -10f));
-            Text completionTitle = CreateText("Title", completionCard, font, "Yard Complete!", 62, TextAnchor.MiddleCenter);
+            Text completionTitle = CreateText("Title", completionCard, font, "Yard Complete!", 66, TextAnchor.MiddleCenter);
             completionTitle.color = forest;
             completionTitle.fontStyle = FontStyle.Bold;
-            SetStretch(completionTitle.rectTransform, new Vector2(0.05f, 0.73f), new Vector2(0.95f, 0.94f), Vector2.zero, Vector2.zero);
+            SetStretch(completionTitle.rectTransform, new Vector2(0.05f, 0.75f), new Vector2(0.95f, 0.94f), Vector2.zero, Vector2.zero);
 
-            Text completionPercentage = CreateText("FinalPercentage", completionCard, font, "0%", 64, TextAnchor.MiddleCenter);
+            Text completionPercentage = CreateText("FinalPercentage", completionCard, font, "0%", 72, TextAnchor.MiddleCenter);
             completionPercentage.color = forest;
             completionPercentage.fontStyle = FontStyle.Bold;
-            SetStretch(completionPercentage.rectTransform, new Vector2(0.05f, 0.56f), new Vector2(0.95f, 0.74f), Vector2.zero, Vector2.zero);
+            SetStretch(completionPercentage.rectTransform, new Vector2(0.05f, 0.57f), new Vector2(0.95f, 0.75f), Vector2.zero, Vector2.zero);
 
-            RectTransform stars = CreateRect("Stars", completionCard, new Vector2(0.2f, 0.37f), new Vector2(0.8f, 0.56f), Vector2.zero, Vector2.zero);
+            RectTransform stars = CreateRect("Stars", completionCard, new Vector2(0.14f, 0.34f), new Vector2(0.86f, 0.56f), Vector2.zero, Vector2.zero);
             CanvasGroup[] starGroups = new CanvasGroup[3];
             for (int index = 0; index < 3; index++)
             {
-                Text star = CreateText($"Star{index + 1}", stars, font, "\u2605", 62, TextAnchor.MiddleCenter);
-                star.color = gold;
-                SetStretch(star.rectTransform, new Vector2(index / 3f, 0f), new Vector2((index + 1f) / 3f, 1f), Vector2.zero, Vector2.zero);
+                RectTransform star = CreateRect($"Star{index + 1}", stars, new Vector2(index / 3f, 0f), new Vector2((index + 1f) / 3f, 1f), new Vector2(12f, 0f), new Vector2(-12f, 0f));
+                Image starBackground = star.gameObject.AddComponent<Image>();
+                starBackground.sprite = circleSprite;
+                starBackground.color = new Color(gold.r, gold.g, gold.b, 0.3f);
+                Text starGlyph = CreateText("Glyph", star, font, "\u2605", 82, TextAnchor.MiddleCenter);
+                starGlyph.color = gold;
+                SetStretch(starGlyph.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 starGroups[index] = star.gameObject.AddComponent<CanvasGroup>();
                 starGroups[index].alpha = 0f;
             }
 
-            RectTransform restartRect = CreateRect("MowAgainButton", completionCard, new Vector2(0.14f, 0.09f), new Vector2(0.86f, 0.31f), Vector2.zero, Vector2.zero);
+            RectTransform restartRect = CreateRect("MowAgainButton", completionCard, new Vector2(0.12f, 0.08f), new Vector2(0.88f, 0.28f), Vector2.zero, Vector2.zero);
             Image restartImage = restartRect.gameObject.AddComponent<Image>();
             restartImage.sprite = roundedSprite;
             restartImage.type = Image.Type.Sliced;
@@ -683,11 +695,11 @@ namespace LawnEmpire.Editor
             AddShadow(restartRect.gameObject, new Color(0f, 0f, 0f, 0.2f), new Vector2(0f, -4f));
             Button restartButton = restartRect.gameObject.AddComponent<Button>();
             restartButton.targetGraphic = restartImage;
-            Text restartLabel = CreateText("Label", restartRect, font, "Mow Again", 40, TextAnchor.MiddleCenter);
+            Text restartLabel = CreateText("Label", restartRect, font, "Mow Again", 44, TextAnchor.MiddleCenter);
             restartLabel.fontStyle = FontStyle.Bold;
 
             ui = canvasObject.AddComponent<PrototypeUIController>();
-            ui.Configure(progressText, fill, completionPanel.gameObject, completionPercentage, restartButton, completionCanvasGroup, completionCard, starGroups);
+            ui.Configure(progressText, fill, completionPanel.gameObject, completionPercentage, restartButton, completionCanvasGroup, completionCard, starGroups, topHudCanvasGroup, joystick);
             completionPanel.gameObject.SetActive(false);
 
             eventSystem = EnsureEventSystem(parent);
@@ -699,17 +711,29 @@ namespace LawnEmpire.Editor
         {
             GameObject lightObject = new GameObject("DirectionalLight", typeof(Light));
             lightObject.transform.SetParent(parent, false);
-            lightObject.transform.localRotation = Quaternion.Euler(48f, -32f, 0f);
+            lightObject.transform.localRotation = Quaternion.Euler(63f, -32f, 0f);
             Light light = lightObject.GetComponent<Light>();
             light.type = LightType.Directional;
             light.color = new Color(1f, 0.9f, 0.76f);
             light.intensity = 1.05f;
             light.shadows = LightShadows.Soft;
+            light.shadowStrength = 0.42f;
+            light.shadowBias = 0.05f;
+            light.shadowNormalBias = 0.25f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.5f, 0.62f, 0.68f);
             RenderSettings.ambientEquatorColor = new Color(0.38f, 0.41f, 0.32f);
             RenderSettings.ambientGroundColor = new Color(0.2f, 0.22f, 0.15f);
             MarkDirty(light);
+        }
+
+        private static void DisableRealtimeShadows(Transform root)
+        {
+            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
         }
 
         private static GameObject CreateCube(string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material, bool keepCollider)
@@ -939,10 +963,15 @@ namespace LawnEmpire.Editor
 
             SerializedObject camera = new SerializedObject(cameraConfig);
             bool cameraChanged = false;
-            cameraChanged |= UpgradeVector(camera.FindProperty("offset"), new Vector3(6.8f, 10.5f, -8.5f), new Vector3(6.2f, 10.8f, -9.2f));
-            cameraChanged |= UpgradeVector(camera.FindProperty("lookTargetOffset"), new Vector3(0f, 0.4f, 2.2f), new Vector3(0f, 0.35f, 0f));
+            cameraChanged |= UpgradeVector(camera.FindProperty("offset"), new Vector3(6.8f, 10.5f, -8.5f), new Vector3(5.7f, 12.2f, -7.4f));
+            cameraChanged |= UpgradeVector(camera.FindProperty("offset"), new Vector3(6.2f, 10.8f, -9.2f), new Vector3(5.7f, 12.2f, -7.4f));
+            cameraChanged |= UpgradeVector(camera.FindProperty("lookTargetOffset"), new Vector3(0f, 0.4f, 2.2f), new Vector3(0f, 0.4f, 1.55f));
+            cameraChanged |= UpgradeVector(camera.FindProperty("lookTargetOffset"), new Vector3(0f, 0.35f, 0f), new Vector3(0f, 0.4f, 1.55f));
             cameraChanged |= UpgradeFloat(camera.FindProperty("damping"), 0.14f, 0.16f);
-            cameraChanged |= UpgradeFloat(camera.FindProperty("orthographicSize"), 9.4f, 9.1f);
+            cameraChanged |= UpgradeFloat(camera.FindProperty("orthographicSize"), 9.4f, 8.6f);
+            cameraChanged |= UpgradeFloat(camera.FindProperty("orthographicSize"), 9.1f, 8.6f);
+            cameraChanged |= UpgradeVector2(camera.FindProperty("framingHalfExtents"), new Vector2(3.1f, 5.2f), new Vector2(2.55f, 4.3f));
+            cameraChanged |= UpgradeFloat(camera.FindProperty("completionOrthographicSize"), 11.2f, 10.8f);
             if (cameraChanged)
             {
                 camera.ApplyModifiedPropertiesWithoutUndo();
@@ -977,6 +1006,22 @@ namespace LawnEmpire.Editor
 
             property.floatValue = presentationDefault;
             return true;
+        }
+
+        private static bool UpgradeVector2(SerializedProperty property, Vector2 previousDefault, Vector2 presentationDefault)
+        {
+            if (property.vector2Value != previousDefault)
+            {
+                return false;
+            }
+
+            property.vector2Value = presentationDefault;
+            return true;
+        }
+
+        private static float PerceivedValue(Color color)
+        {
+            return color.r * 0.2126f + color.g * 0.7152f + color.b * 0.0722f;
         }
 
         private static Shader RequireShader(string name)
@@ -1119,7 +1164,8 @@ namespace LawnEmpire.Editor
                 RequireChild(settingsPlaceholder, "PauseBarRight").GetComponent<Image>() == null ||
                 joystickRoot.GetComponent<Image>()?.sprite == null ||
                 joystickHandle.GetComponent<Image>()?.sprite == null ||
-                joystickRoot.GetComponent<CanvasGroup>() == null)
+                joystickRoot.GetComponent<CanvasGroup>() == null ||
+                topHud.GetComponent<CanvasGroup>() == null)
             {
                 throw new InvalidOperationException("Prototype HUD or joystick is missing a required visual reference.");
             }
@@ -1156,7 +1202,19 @@ namespace LawnEmpire.Editor
 
             RequireChild(mowerModel, "HandleAssembly");
             RequireChild(root.transform, "PushMower/CuttingOrigin");
-            RequireChild(root.transform, "PushMower/BlobShadow");
+            Transform blobShadow = RequireChild(root.transform, "PushMower/BlobShadow");
+            foreach (Renderer renderer in RequireChild(root.transform, "PushMower").GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off)
+                {
+                    throw new InvalidOperationException($"Mower presentation must use BlobShadow instead of real-time shadows: {renderer.name}");
+                }
+            }
+
+            if (blobShadow.GetComponent<Renderer>() == null)
+            {
+                throw new InvalidOperationException("Mower BlobShadow requires a renderer.");
+            }
 
             Transform environment = RequireChild(root.transform, "Environment");
             RequireChild(environment, "SurroundingGround");
@@ -1186,6 +1244,22 @@ namespace LawnEmpire.Editor
             if (environment.GetComponentsInChildren<Collider>(true).Length != 0)
             {
                 throw new InvalidOperationException("Decorative environment objects must not contain gameplay colliders.");
+            }
+
+            foreach (Renderer renderer in environment.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off)
+                {
+                    throw new InvalidOperationException($"Environment renderer must not cast disruptive real-time shadows: {renderer.name}");
+                }
+            }
+
+            Light directionalLight = RequireSingleComponent<Light>(root);
+            if (directionalLight.type != LightType.Directional ||
+                directionalLight.shadows != LightShadows.Soft ||
+                directionalLight.shadowStrength > 0.55f)
+            {
+                throw new InvalidOperationException("Directional lighting must use restrained mobile soft shadows.");
             }
 
             if (root.GetComponentsInChildren<ParticleSystem>(true).Length != 1 ||
@@ -1225,6 +1299,15 @@ namespace LawnEmpire.Editor
                 {
                     throw new InvalidOperationException($"Prototype is missing required presentation material: {path}");
                 }
+            }
+
+            Material grassMaterial = AssetDatabase.LoadAssetAtPath<Material>(GrassMaterialPath);
+            float uncutValue = PerceivedValue(grassMaterial.GetColor("_UncutColor"));
+            float cutValue = PerceivedValue(grassMaterial.GetColor("_CutColor"));
+            float relativeDifference = (uncutValue - cutValue) / Mathf.Max(0.001f, uncutValue);
+            if (relativeDifference < 0.12f || relativeDifference > 0.2f)
+            {
+                throw new InvalidOperationException("Grass material requires a readable but restrained cut-versus-uncut value difference.");
             }
 
             int eventSystemCount = 0;

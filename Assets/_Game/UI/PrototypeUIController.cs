@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using LawnEmpire.Input;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,6 +16,8 @@ namespace LawnEmpire.UI
         [SerializeField] private CanvasGroup completionCanvasGroup;
         [SerializeField] private RectTransform completionCard;
         [SerializeField] private CanvasGroup[] completionStars;
+        [SerializeField] private CanvasGroup gameplayHudCanvasGroup;
+        [SerializeField] private VirtualJoystickInputSource joystick;
 
         private Coroutine _completionAnimation;
 
@@ -30,13 +33,20 @@ namespace LawnEmpire.UI
             completionCard != null &&
             completionStars != null &&
             completionStars.Length == 3 &&
-            Array.TrueForAll(completionStars, star => star != null);
+            Array.TrueForAll(completionStars, star => star != null) &&
+            gameplayHudCanvasGroup != null &&
+            joystick != null;
         public bool IsCompletionVisible => completionPanel != null && completionPanel.activeSelf;
         public Button RestartButton => restartButton;
         public GameObject CompletionPanel => completionPanel;
         public Text ProgressText => progressText;
         public Image ProgressFill => progressFill;
         public Text CompletionPercentageText => completionPercentageText;
+        public bool IsGameplayPresentationVisible =>
+            gameplayHudCanvasGroup != null &&
+            gameplayHudCanvasGroup.alpha > 0.001f &&
+            joystick != null &&
+            joystick.IsPresentationVisible;
 
         public void Configure(
             Text percentageText,
@@ -46,7 +56,9 @@ namespace LawnEmpire.UI
             Button restart,
             CanvasGroup canvasGroup,
             RectTransform card,
-            CanvasGroup[] stars)
+            CanvasGroup[] stars,
+            CanvasGroup hudCanvasGroup,
+            VirtualJoystickInputSource virtualJoystick)
         {
             progressText = percentageText;
             progressFill = fill;
@@ -56,6 +68,8 @@ namespace LawnEmpire.UI
             completionCanvasGroup = canvasGroup;
             completionCard = card;
             completionStars = stars;
+            gameplayHudCanvasGroup = hudCanvasGroup;
+            joystick = virtualJoystick;
         }
 
         private void Awake()
@@ -69,6 +83,7 @@ namespace LawnEmpire.UI
 
             restartButton.onClick.AddListener(HandleRestartClicked);
             completionPanel.SetActive(false);
+            SetGameplayPresentationVisible(true);
         }
 
         private void OnDestroy()
@@ -109,6 +124,18 @@ namespace LawnEmpire.UI
             _completionAnimation = StartCoroutine(AnimateCompletion());
         }
 
+        public void SetGameplayPresentationVisible(bool visible)
+        {
+            if (gameplayHudCanvasGroup != null)
+            {
+                gameplayHudCanvasGroup.alpha = visible ? 1f : 0f;
+                gameplayHudCanvasGroup.blocksRaycasts = visible;
+                gameplayHudCanvasGroup.interactable = visible;
+            }
+
+            joystick?.SetPresentationVisible(visible);
+        }
+
         private void HandleRestartClicked()
         {
             RestartRequested?.Invoke();
@@ -117,7 +144,7 @@ namespace LawnEmpire.UI
         private IEnumerator AnimateCompletion()
         {
             const float cardDuration = 0.24f;
-            const float starDuration = 0.11f;
+            const float starDuration = 0.17f;
             float elapsed = 0f;
             completionCanvasGroup.alpha = 0f;
             completionCard.localScale = Vector3.one * 0.94f;
@@ -143,7 +170,8 @@ namespace LawnEmpire.UI
                     elapsed += Time.unscaledDeltaTime;
                     float progress = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / starDuration));
                     star.alpha = progress;
-                    star.transform.localScale = Vector3.one * Mathf.Lerp(0.72f, 1f, progress);
+                    float bounce = Mathf.Sin(progress * Mathf.PI) * 0.12f;
+                    star.transform.localScale = Vector3.one * (Mathf.Lerp(0.58f, 1f, progress) + bounce);
                     yield return null;
                 }
 
@@ -169,7 +197,7 @@ namespace LawnEmpire.UI
                 }
 
                 star.alpha = 0f;
-                star.transform.localScale = Vector3.one * 0.72f;
+                star.transform.localScale = Vector3.one * 0.58f;
             }
         }
     }

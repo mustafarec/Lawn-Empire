@@ -55,6 +55,7 @@ namespace LawnEmpire.Tests.PlayMode
             Assert.That(lawn.Grid.Progress, Is.EqualTo(1f));
             Assert.That(mower.InputEnabled, Is.False);
             Assert.That(ui.IsCompletionVisible, Is.True);
+            Assert.That(ui.IsGameplayPresentationVisible, Is.False);
             Assert.That(ui.CompletionPercentageText.text, Is.EqualTo("100%"));
 
             ui.RestartButton.onClick.Invoke();
@@ -64,6 +65,7 @@ namespace LawnEmpire.Tests.PlayMode
             Assert.That(lawn.Grid.CutCells, Is.Zero);
             Assert.That(mower.InputEnabled, Is.True);
             Assert.That(ui.IsCompletionVisible, Is.False);
+            Assert.That(ui.IsGameplayPresentationVisible, Is.True);
         }
     }
 }

@@ -3,8 +3,8 @@ Shader "Lawn Empire/Grass Vertex Color"
     Properties
     {
         _BaseColor("Base Color", Color) = (1, 1, 1, 1)
-        _UncutColor("Uncut Grass", Color) = (0.20, 0.56, 0.13, 1)
-        _CutColor("Cut Grass", Color) = (0.13, 0.34, 0.09, 1)
+        _UncutColor("Uncut Grass", Color) = (0.24, 0.62, 0.16, 1)
+        _CutColor("Cut Grass", Color) = (0.20, 0.51, 0.14, 1)
         _CutMask("Cut Mask", 2D) = "black" {}
         _MaskTexelSize("Mask Texel Size", Vector) = (0.033, 0.022, 30, 45)
     }
@@ -73,10 +73,10 @@ Shader "Lawn Empire/Grass Vertex Color"
                 half cutAmount = smoothstep(0.18h, 0.82h, rawCut);
                 float2 lawnPosition = input.positionWS.xz;
 
-                half broadVariation = sin(lawnPosition.x * 2.7 + sin(lawnPosition.y * 1.9)) * 0.045h;
-                half fineVariation = sin(lawnPosition.x * 11.3 + lawnPosition.y * 7.1) * 0.018h;
+                half broadVariation = sin(lawnPosition.x * 2.7 + sin(lawnPosition.y * 1.9)) * 0.055h;
+                half fineVariation = sin(lawnPosition.x * 11.3 + lawnPosition.y * 7.1) * 0.022h;
                 half uncutVariation = broadVariation + fineVariation;
-                half cutStripe = sin(lawnPosition.x * 2.15) * 0.045h;
+                half cutStripe = sin(lawnPosition.x * 2.15) * 0.028h;
 
                 half3 uncutGrass = _UncutColor.rgb * (1.0h + uncutVariation);
                 half3 cutGrass = _CutColor.rgb * (1.0h + cutStripe);

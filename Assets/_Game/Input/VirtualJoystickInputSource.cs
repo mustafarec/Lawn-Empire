@@ -13,9 +13,11 @@ namespace LawnEmpire.Input
         [SerializeField, Range(0f, 1f)] private float activeOpacity = 0.95f;
 
         private Vector2 _value;
+        private bool _presentationVisible = true;
 
         public bool IsConfigured => background != null && handle != null && visualGroup != null;
         public bool IsActivePresentation { get; private set; }
+        public bool IsPresentationVisible => _presentationVisible;
         public float IdleOpacity => idleOpacity;
         public float ActiveOpacity => activeOpacity;
 
@@ -81,6 +83,27 @@ namespace LawnEmpire.Input
             }
         }
 
+        public void SetPresentationVisible(bool visible)
+        {
+            _presentationVisible = visible;
+            if (!visible)
+            {
+                _value = Vector2.zero;
+                IsActivePresentation = false;
+                if (handle != null)
+                {
+                    handle.anchoredPosition = Vector2.zero;
+                }
+            }
+
+            if (visualGroup != null)
+            {
+                visualGroup.alpha = visible ? (IsActivePresentation ? activeOpacity : idleOpacity) : 0f;
+                visualGroup.blocksRaycasts = visible;
+                visualGroup.interactable = visible;
+            }
+        }
+
         private void OnDisable()
         {
             _value = Vector2.zero;
@@ -96,7 +119,7 @@ namespace LawnEmpire.Input
             IsActivePresentation = active;
             if (visualGroup != null)
             {
-                visualGroup.alpha = active ? activeOpacity : idleOpacity;
+                visualGroup.alpha = _presentationVisible ? (active ? activeOpacity : idleOpacity) : 0f;
             }
         }
     }

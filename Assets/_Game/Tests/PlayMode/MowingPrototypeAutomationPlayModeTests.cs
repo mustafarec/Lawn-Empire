@@ -271,7 +271,12 @@ namespace LawnEmpire.Tests.PlayMode
             Transform topHud = RequireChild(root.transform, "PrototypeUI/SafeArea/TopHUD");
             Assert.That(ui.ProgressText.transform.parent, Is.EqualTo(topHud));
             Assert.That(ui.ProgressFill.transform, Is.EqualTo(RequireChild(topHud, "ProgressBar/Fill")));
-            RequireChild(topHud, "JobLabel");
+            Assert.That(topHud.GetComponent<CanvasGroup>(), Is.Not.Null);
+            Text jobLabel = RequireChild(topHud, "JobLabel").GetComponent<Text>();
+            Assert.That(jobLabel.fontSize, Is.GreaterThanOrEqualTo(27));
+            Assert.That(ui.ProgressText.fontSize, Is.GreaterThanOrEqualTo(60));
+            RectTransform progressBar = RequireChild(topHud, "ProgressBar").GetComponent<RectTransform>();
+            Assert.That(progressBar.anchorMax.y - progressBar.anchorMin.y, Is.GreaterThanOrEqualTo(0.3f));
             Transform pause = RequireChild(topHud, "PausePlaceholder");
             RequireChild(pause, "PauseBarLeft");
             RequireChild(pause, "PauseBarRight");
@@ -296,6 +301,10 @@ namespace LawnEmpire.Tests.PlayMode
             RequireChild(mowerModel, "HandleAssembly");
             RequireChild(root.transform, "PushMower/CuttingOrigin");
             AssertRendererMaterial(RequireChild(root.transform, "PushMower/BlobShadow"));
+            foreach (Renderer renderer in RequireChild(root.transform, "PushMower").GetComponentsInChildren<Renderer>(true))
+            {
+                Assert.That(renderer.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off));
+            }
 
             Transform environment = RequireChild(root.transform, "Environment");
             string[] environmentChildren =
@@ -330,10 +339,19 @@ namespace LawnEmpire.Tests.PlayMode
             foreach (Renderer renderer in environmentRenderers)
             {
                 Assert.That(renderer.sharedMaterial, Is.Not.Null, $"{renderer.name} is missing its shared material.");
+                Assert.That(renderer.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off));
             }
 
             Assert.That(lawnVisual.GetComponent<MeshRenderer>().sharedMaterial, Is.Not.Null);
-            Assert.That(lawnVisual.GetComponent<MeshRenderer>().sharedMaterial.shader.name, Is.EqualTo("Lawn Empire/Grass Vertex Color"));
+            Material grassMaterial = lawnVisual.GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.That(grassMaterial.shader.name, Is.EqualTo("Lawn Empire/Grass Vertex Color"));
+            float uncutValue = PerceivedValue(grassMaterial.GetColor("_UncutColor"));
+            float cutValue = PerceivedValue(grassMaterial.GetColor("_CutColor"));
+            Assert.That((uncutValue - cutValue) / uncutValue, Is.InRange(0.12f, 0.2f));
+            Light[] lights = root.GetComponentsInChildren<Light>(true);
+            Assert.That(lights, Has.Length.EqualTo(1));
+            Assert.That(lights[0].shadows, Is.EqualTo(LightShadows.Soft));
+            Assert.That(lights[0].shadowStrength, Is.LessThanOrEqualTo(0.55f));
             Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None), Has.Length.EqualTo(1));
             LogAssert.NoUnexpectedReceived();
         }
@@ -405,6 +423,11 @@ namespace LawnEmpire.Tests.PlayMode
             Renderer renderer = item.GetComponent<Renderer>();
             Assert.That(renderer, Is.Not.Null, $"{item.name} is missing a renderer.");
             Assert.That(renderer.sharedMaterial, Is.Not.Null, $"{item.name} is missing a shared material.");
+        }
+
+        private static float PerceivedValue(Color color)
+        {
+            return color.r * 0.2126f + color.g * 0.7152f + color.b * 0.0722f;
         }
 
         private static IEnumerator MowToCompletion(PrototypeContext context, AutomationJoystickDriver driver, RunObservation observation)
@@ -480,6 +503,7 @@ namespace LawnEmpire.Tests.PlayMode
             Assert.That(observation.CompletionTransitions, Is.EqualTo(1));
             Assert.That(context.Mower.InputEnabled, Is.False);
             Assert.That(context.Ui.IsCompletionVisible, Is.True);
+            Assert.That(context.Ui.IsGameplayPresentationVisible, Is.False);
             Assert.That(context.Ui.CompletionPercentageText.text, Is.EqualTo("100%"));
             Assert.That(context.Flow.CompletionPresentationCount, Is.EqualTo(1));
         }
@@ -494,6 +518,7 @@ namespace LawnEmpire.Tests.PlayMode
             Assert.That(Quaternion.Angle(mowerBody.rotation, startRotation), Is.LessThan(0.01f));
             Assert.That(context.Mower.InputEnabled, Is.True);
             Assert.That(context.Ui.IsCompletionVisible, Is.False);
+            Assert.That(context.Ui.IsGameplayPresentationVisible, Is.True);
         }
 
         private static void AssertAllCellsUncut(LawnGridController lawn)

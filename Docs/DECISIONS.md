@@ -87,3 +87,11 @@ Use this log for decisions that affect future implementation. Add the date, stat
 - **Context:** Portrait screenshots exposed logical-grid edges, unstable edge composition, weak suburban framing, and a 90% completion result.
 - **Decision:** Keep `LawnGrid` authoritative while rendering one reusable bilinear cut mask in the existing lawn visual; clamp a mower/lawn-centre blended orthographic camera; and resolve threshold completion to logical 100% before the delayed overview and panel.
 - **Consequence:** The revision adds no package or gameplay economy. The mask updates only on successful batches, restart reuses it, environment primitives remain static placeholders, and subjective quality still requires exact 1080x1920 and real-device review.
+
+## ADR-012: Milestone 2.5 Visual Revision 3
+
+- **Date:** 2026-07-26
+- **Status:** Accepted
+- **Context:** Final portrait screenshots still showed overlong shadows, insufficient grass separation, loose edge framing, and visible gameplay controls beneath completion.
+- **Decision:** Use higher restrained soft directional lighting with no presentation real-time casters, retain BlobShadow for mower contact, increase the existing shader colour separation, tighten the existing camera configuration, and hide the existing HUD/joystick presentation through their current UI boundary during completion.
+- **Consequence:** No package, new rendering system, input path, or gameplay rule is introduced. The builder does not force `AssetDatabase.Refresh()` after its own saves because directly created assets are already available, reducing unnecessary import requests during Editor reload windows.

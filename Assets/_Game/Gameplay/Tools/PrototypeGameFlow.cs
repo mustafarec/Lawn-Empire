@@ -116,6 +116,7 @@ namespace LawnEmpire.Gameplay.Tools
             mowerMovement.ResetTo(_mowerStartPosition, _mowerStartRotation);
             feedback?.ResetFeedback();
             followCamera.ResetCompletionOverview();
+            ui.SetGameplayPresentationVisible(true);
             ui.SetProgress(0f);
             ui.ShowCompletion(false);
             cutDetector.SetCuttingEnabled(true);
@@ -139,6 +140,7 @@ namespace LawnEmpire.Gameplay.Tools
             mowerMovement.SetInputEnabled(false);
             cutDetector.SetCuttingEnabled(false);
             feedback?.ResetFeedback();
+            ui.SetGameplayPresentationVisible(false);
             _completionSequence = StartCoroutine(CompletePresentation(progress));
         }
 
