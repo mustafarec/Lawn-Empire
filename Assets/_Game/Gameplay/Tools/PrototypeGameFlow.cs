@@ -28,15 +28,19 @@ namespace LawnEmpire.Gameplay.Tools
         [SerializeField] private PrototypeUIController ui;
         [SerializeField] private MowingFeedbackController feedback;
         [SerializeField] private IsometricFollowCamera followCamera;
+        [SerializeField] private bool presentPrototypeCompletion = true;
 
         private Vector3 _mowerStartPosition;
         private Quaternion _mowerStartRotation;
         private Coroutine _completionSequence;
 
         public event Action CompletionPresented;
+        public event Action<float> CompletionThresholdReached;
 
         public PrototypeState State { get; private set; } = PrototypeState.Initializing;
         public int CompletionPresentationCount { get; private set; }
+        public float LastManualProgress { get; private set; }
+        public bool PresentsPrototypeCompletion => presentPrototypeCompletion;
         public bool IsConfigured =>
             lawnConfig != null &&
             lawn != null &&
@@ -61,6 +65,11 @@ namespace LawnEmpire.Gameplay.Tools
             ui = uiController;
             feedback = feedbackController;
             followCamera = camera;
+        }
+
+        public void SetPrototypeCompletionPresentation(bool shouldPresent)
+        {
+            presentPrototypeCompletion = shouldPresent;
         }
 
         private void Awake()
@@ -112,6 +121,7 @@ namespace LawnEmpire.Gameplay.Tools
 
             State = PrototypeState.Initializing;
             CompletionPresentationCount = 0;
+            LastManualProgress = 0f;
             lawn.ResetLawn();
             mowerMovement.ResetTo(_mowerStartPosition, _mowerStartRotation);
             feedback?.ResetFeedback();
@@ -141,6 +151,8 @@ namespace LawnEmpire.Gameplay.Tools
             cutDetector.SetCuttingEnabled(false);
             feedback?.ResetFeedback();
             ui.SetGameplayPresentationVisible(false);
+            LastManualProgress = progress;
+            CompletionThresholdReached?.Invoke(progress);
             _completionSequence = StartCoroutine(CompletePresentation(progress));
         }
 
@@ -168,7 +180,11 @@ namespace LawnEmpire.Gameplay.Tools
 
             State = PrototypeState.Completed;
             CompletionPresentationCount++;
-            ui.ShowCompletion(true);
+            if (presentPrototypeCompletion)
+            {
+                ui.ShowCompletion(true);
+            }
+
             CompletionPresented?.Invoke();
             _completionSequence = null;
         }

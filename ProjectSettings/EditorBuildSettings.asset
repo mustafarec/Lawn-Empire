@@ -6,8 +6,17 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Game/Scenes/Boot.unity
+    guid: afe262aaafb2f0745bacc2f6fa3be246
+  - enabled: 1
+    path: Assets/_Game/Scenes/CompanyHub.unity
+    guid: f4a8ec6670d94eb49803b5e931dbf954
+  - enabled: 1
+    path: Assets/_Game/Scenes/Job_Residential_01.unity
+    guid: 5be7307d229b3e64c9a7c810043eefef
+  - enabled: 1
     path: Assets/_Game/Scenes/Prototype_Mowing.unity
-    guid: 00000000000000000000000000000000
+    guid: 1004890f2699c044fb90322ab9667a1d
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

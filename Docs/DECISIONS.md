@@ -103,3 +103,11 @@ Use this log for decisions that affect future implementation. Add the date, stat
 - **Context:** Normal mowing camera shake, a 90% completion threshold, and automatic stars made the prototype feel unstable and implied a rating system that does not exist.
 - **Decision:** Remove camera shake from normal cut feedback, use a configurable 97% logical threshold with existing cleanup-to-100, and replace stars with a neutral `Job Complete` badge.
 - **Consequence:** The camera remains calm during mowing; only a short optional completion bump remains. Three-star scoring, rewards, and job metrics stay deferred to the vertical slice.
+
+## ADR-014: Milestone 3A job and company progression foundation
+
+- **Date:** 2026-07-26
+- **Status:** Accepted
+- **Context:** The first vertical slice must prove that the stable mowing prototype can support a repeatable offline company-progression loop without adding later tools or live services.
+- **Decision:** Keep `Prototype_Mowing` as a regression scene; use stable-ID ScriptableObject job data, one narrow Boot-persistent application controller, monotonic active job sessions, deterministic star/reward rules, and a versioned JSON profile with temporary-write/backup recovery.
+- **Consequence:** One generated hub, customer, property, residential job, cash value, reputation track, measured result panel, and local development analytics logger are available. Future jobs can reuse the data boundaries, while employees, upgrades, neighborhoods, monetization, cloud, and production analytics remain deferred.

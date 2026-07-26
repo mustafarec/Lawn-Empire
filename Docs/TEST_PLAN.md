@@ -19,12 +19,16 @@ Keep lawn-job rules deterministic and testable while validating mobile interacti
 - Camera/joystick coverage checks clamped follow focus, calm normal cut feedback, bounded optional completion feedback, and preserved joystick movement with lower idle and higher active opacity.
 - Automation also completes the yard twice through the virtual joystick, performs 25 in-place restarts, validates boundary cuts and optional feedback, and checks that transform, renderer, feedback, UI, and input object counts do not grow.
 - Builder validation checks one required root/component set, portrait orientation, shared materials, hidden initial completion/debug states, mower/environment hierarchy, and exactly one EventSystem. Run the two-run command-line builder validation before accepting builder changes.
+- Milestone 3A Edit Mode coverage verifies star hierarchy, deterministic first/repeat rewards, duplicate-run protection, best-result rules, company levels, invalid job IDs, negative reward clamping, paused timing, save creation/round-trip, corrupt recovery, and version migration.
+- Milestone 3A Play Mode coverage starts at Boot, loads the company hub, accepts the configured job, completes cleanup to logical 100%, applies one reward, replays without the first bonus, returns updated values to the hub, and reloads persisted progress after recreating the application root.
+- Vertical-slice builder validation runs twice in one Editor process and checks generated data, scene roots, required references, one EventSystem per interactive scene, the 97% threshold, commercial-vs-prototype completion separation, missing scripts, and Build Settings order.
 
 Run the scene generator before the Play Mode suite:
 
 1. **Tools > Lawn Empire > Build Mowing Prototype**
-2. **Window > General > Test Runner**
-3. Run all Edit Mode tests, then all Play Mode tests.
+2. **Tools > Lawn Empire > Build Vertical Slice Foundation**
+3. **Window > General > Test Runner**
+4. Run all Edit Mode tests, then all Play Mode tests.
 
 ## Manual verification matrix
 

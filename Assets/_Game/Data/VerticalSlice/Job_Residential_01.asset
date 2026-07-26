@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53eb19ff2e18160468470dab6eff3c97, type: 3}
+  m_Name: Job_Residential_01
+  m_EditorClassIdentifier: LawnEmpire.Runtime::LawnEmpire.Data.Jobs.JobDefinition
+  stableId: residential_mowing_01
+  displayTitle: Front Yard Revival
+  customer: {fileID: 11400000, guid: 1a8dd9e0586f71a4f9fdb81e533ec7ab, type: 2}
+  property: {fileID: 11400000, guid: 387fe4fef894a4d44b8ba1cee884a956, type: 2}
+  sceneName: Job_Residential_01
+  requiredTasks:
+  - stableTaskId: mow_front_lawn
+    taskType: 0
+    requiredCompletion: 1
+  reward: {fileID: 11400000, guid: 33d031260ca93c548af0266f4676f4c3, type: 2}
+  starCriteria: {fileID: 11400000, guid: 46f15200ba2d1234194f486da18fbb06, type: 2}
+  minimumCompanyLevel: 1
+  minimumReputation: 0
+  repeatable: 1
