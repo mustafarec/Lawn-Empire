@@ -51,7 +51,7 @@ namespace LawnEmpire.Tests.PlayMode
             Assert.That(mower.InputEnabled, Is.False);
             Assert.That(ui.IsCompletionVisible, Is.True);
 
-            flow.RestartPrototype();
+            ui.RestartButton.onClick.Invoke();
             yield return null;
 
             Assert.That(flow.State, Is.EqualTo(PrototypeState.Playing));

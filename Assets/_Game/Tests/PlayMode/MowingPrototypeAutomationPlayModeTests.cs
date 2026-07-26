@@ -1,0 +1,462 @@
+using System.Collections;
+using LawnEmpire.Gameplay.Lawn;
+using LawnEmpire.Gameplay.Player;
+using LawnEmpire.Gameplay.Tools;
+using LawnEmpire.Input;
+using LawnEmpire.Services;
+using LawnEmpire.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace LawnEmpire.Tests.PlayMode
+{
+    public sealed class MowingPrototypeAutomationPlayModeTests
+    {
+        private const string SceneName = "Prototype_Mowing";
+
+        [UnityTest]
+        public IEnumerator VirtualJoystickCompletesRestartsAndCompletesAgain()
+        {
+            yield return LoadPrototype();
+            PrototypeContext context = CreateContext();
+            Vector3 startPosition = context.Mower.transform.position;
+            Quaternion startRotation = context.Mower.transform.rotation;
+            AutomationJoystickDriver driver = new AutomationJoystickDriver(context.Joystick, EventSystem.current);
+
+            try
+            {
+                RunObservation firstRun = new RunObservation(context.Flow.State, context.Lawn.Grid.Progress);
+                yield return MowToCompletion(context, driver, firstRun);
+                AssertCompletedOnce(context, firstRun);
+                Assert.That(firstRun.MaximumSpeed, Is.GreaterThanOrEqualTo(context.Mower.ConfiguredMaximumForwardSpeed * 0.7f), "The mower did not reach a reasonable fraction of its configured speed.");
+
+                int completedCutCells = context.Lawn.Grid.CutCells;
+                for (int index = 0; index < 8; index++)
+                {
+                    driver.SetDirection(Vector2.right);
+                    yield return new WaitForFixedUpdate();
+                    Observe(context, firstRun);
+                }
+
+                Assert.That(context.Lawn.Grid.CutCells, Is.EqualTo(completedCutCells));
+                Assert.That(firstRun.CompletionTransitions, Is.EqualTo(1));
+
+                driver.Stop();
+                context.Flow.RestartPrototype();
+                Physics.SyncTransforms();
+                AssertReset(context, startPosition, startRotation);
+
+                RunObservation secondRun = new RunObservation(context.Flow.State, context.Lawn.Grid.Progress);
+                yield return MowToCompletion(context, driver, secondRun);
+                AssertCompletedOnce(context, secondRun);
+            }
+            finally
+            {
+                driver.Stop();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RestartBoundaryFeedbackAndUiStressRemainStable()
+        {
+            yield return LoadPrototype();
+            PrototypeContext context = CreateContext();
+            int particleCount = Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            int audioCount = Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            int uiCount = Object.FindObjectsByType<PrototypeUIController>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            int inputCount = Object.FindObjectsByType<MovementInputRouter>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            int transformCount = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            int rendererCount = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+
+            for (int index = 0; index < 25; index++)
+            {
+                context.Flow.RestartPrototype();
+                Assert.That(context.Flow.State, Is.EqualTo(PrototypeState.Playing));
+                Assert.That(context.Mower.InputEnabled, Is.True);
+                AssertAllCellsUncut(context.Lawn);
+            }
+
+            AssertBoundaryCutting(context);
+            context.Flow.RestartPrototype();
+
+            MowingFeedbackController feedback = Object.FindFirstObjectByType<MowingFeedbackController>();
+            Assert.That(feedback, Is.Not.Null);
+            Assert.That(feedback.GetComponent<AudioSource>().clip, Is.Null);
+            Assert.DoesNotThrow(() => feedback.ReportCut(2, context.Lawn.GetCellWorldCenter(0, 0)));
+            Assert.DoesNotThrow(() => new NoOpHapticFeedback().PlayLightImpact());
+
+            PrototypeDebugPanel[] debugPanels = Object.FindObjectsByType<PrototypeDebugPanel>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.That(debugPanels, Has.Length.EqualTo(1));
+            PrototypeDebugPanel debug = debugPanels[0];
+            Assert.That(debug, Is.Not.Null);
+            yield return null;
+            Assert.That(debug.gameObject.activeSelf, Is.False);
+
+            Assert.That(Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, Is.EqualTo(particleCount));
+            Assert.That(Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, Is.EqualTo(audioCount));
+            Assert.That(Object.FindObjectsByType<PrototypeUIController>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, Is.EqualTo(uiCount));
+            Assert.That(Object.FindObjectsByType<MovementInputRouter>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, Is.EqualTo(inputCount));
+            Assert.That(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, Is.EqualTo(transformCount));
+            Assert.That(Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, Is.EqualTo(rendererCount));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator PortraitSafeAreaContainsProgressAndJoystick()
+        {
+            yield return LoadPrototype();
+            CanvasScaler scaler = Object.FindFirstObjectByType<CanvasScaler>();
+            SafeAreaFitter safeAreaFitter = Object.FindFirstObjectByType<SafeAreaFitter>();
+            VirtualJoystickInputSource joystick = Object.FindFirstObjectByType<VirtualJoystickInputSource>();
+            PrototypeUIController ui = Object.FindFirstObjectByType<PrototypeUIController>();
+
+            Assert.That(scaler, Is.Not.Null);
+            Assert.That(scaler.referenceResolution, Is.EqualTo(new Vector2(1080f, 1920f)));
+            Assert.That(safeAreaFitter, Is.Not.Null);
+            Assert.That(joystick, Is.Not.Null);
+            Assert.That(ui, Is.Not.Null);
+
+            Canvas.ForceUpdateCanvases();
+            RectTransform safeArea = safeAreaFitter.GetComponent<RectTransform>();
+            RectTransform topHud = ui.transform.Find("SafeArea/TopHUD")?.GetComponent<RectTransform>();
+            Assert.That(topHud, Is.Not.Null);
+            AssertRectIsInside(safeArea, joystick.GetComponent<RectTransform>());
+            AssertRectIsInside(safeArea, topHud);
+            Assert.That(safeArea.anchorMin.x, Is.InRange(0f, 1f));
+            Assert.That(safeArea.anchorMin.y, Is.InRange(0f, 1f));
+            Assert.That(safeArea.anchorMax.x, Is.InRange(0f, 1f));
+            Assert.That(safeArea.anchorMax.y, Is.InRange(0f, 1f));
+        }
+
+        [UnityTest]
+        public IEnumerator PresentationHierarchyReferencesAndDefaultsAreValid()
+        {
+            yield return LoadPrototype();
+            GameObject root = FindPrototypeRoot();
+            PrototypeUIController ui = RequireSingle<PrototypeUIController>();
+            VirtualJoystickInputSource joystick = RequireSingle<VirtualJoystickInputSource>();
+            PrototypeDebugPanel debug = RequireSingle<PrototypeDebugPanel>();
+            MowerPresentation mowerPresentation = RequireSingle<MowerPresentation>();
+            LawnGridVisual lawnVisual = RequireSingle<LawnGridVisual>();
+
+            Assert.That(ui.IsConfigured, Is.True);
+            Assert.That(ui.IsCompletionVisible, Is.False);
+            Assert.That(debug.IsConfigured, Is.True);
+            Assert.That(debug.EnabledForDevelopment, Is.False);
+            Assert.That(debug.gameObject.activeSelf, Is.False);
+            Assert.That(mowerPresentation.IsConfigured, Is.True);
+
+            Transform topHud = RequireChild(root.transform, "PrototypeUI/SafeArea/TopHUD");
+            Assert.That(ui.ProgressText.transform.parent, Is.EqualTo(topHud));
+            Assert.That(ui.ProgressFill.transform, Is.EqualTo(RequireChild(topHud, "ProgressBar/Fill")));
+            RequireChild(topHud, "JobLabel");
+            RequireChild(topHud, "SettingsPlaceholder");
+
+            RectTransform joystickRect = joystick.GetComponent<RectTransform>();
+            RectTransform joystickHandle = RequireChild(joystickRect, "Handle").GetComponent<RectTransform>();
+            Assert.That(joystick.IsConfigured, Is.True);
+            Assert.That(joystickRect.GetComponent<Image>().sprite, Is.Not.Null);
+            Assert.That(joystickHandle.GetComponent<Image>().sprite, Is.Not.Null);
+            Assert.That(Mathf.Abs(joystickRect.rect.width - joystickRect.rect.height), Is.LessThan(0.01f));
+            Assert.That(Mathf.Abs(joystickHandle.rect.width - joystickHandle.rect.height), Is.LessThan(0.01f));
+
+            Transform mowerModel = RequireChild(root.transform, "PushMower/MowerModel");
+            AssertRendererMaterial(RequireChild(mowerModel, "Deck"));
+            AssertRendererMaterial(RequireChild(mowerModel, "Body"));
+            Transform wheels = RequireChild(mowerModel, "Wheels");
+            Assert.That(wheels.childCount, Is.EqualTo(4));
+            AssertRendererMaterial(RequireChild(wheels, "WheelFrontLeft"));
+            AssertRendererMaterial(RequireChild(wheels, "WheelFrontRight"));
+            AssertRendererMaterial(RequireChild(wheels, "WheelRearLeft"));
+            AssertRendererMaterial(RequireChild(wheels, "WheelRearRight"));
+            RequireChild(mowerModel, "HandleAssembly");
+            RequireChild(root.transform, "PushMower/CuttingOrigin");
+
+            Transform environment = RequireChild(root.transform, "Environment");
+            string[] environmentChildren =
+            {
+                "SurroundingGround",
+                "LawnBorder",
+                "Driveway",
+                "FenceSections",
+                "FlowerBed",
+                "Shrubs",
+                "Mailbox",
+                "BackgroundFrame"
+            };
+            foreach (string childName in environmentChildren)
+            {
+                RequireChild(environment, childName);
+            }
+
+            Renderer[] environmentRenderers = environment.GetComponentsInChildren<Renderer>(true);
+            Assert.That(environmentRenderers, Is.Not.Empty);
+            foreach (Renderer renderer in environmentRenderers)
+            {
+                Assert.That(renderer.sharedMaterial, Is.Not.Null, $"{renderer.name} is missing its shared material.");
+            }
+
+            Assert.That(lawnVisual.GetComponent<MeshRenderer>().sharedMaterial, Is.Not.Null);
+            Assert.That(lawnVisual.GetComponent<MeshRenderer>().sharedMaterial.shader.name, Is.EqualTo("Lawn Empire/Grass Vertex Color"));
+            Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        private static IEnumerator LoadPrototype()
+        {
+            AsyncOperation load = SceneManager.LoadSceneAsync(SceneName, LoadSceneMode.Single);
+            Assert.That(load, Is.Not.Null);
+            yield return load;
+            yield return null;
+            yield return new WaitForFixedUpdate();
+        }
+
+        private static PrototypeContext CreateContext()
+        {
+            PrototypeContext context = new PrototypeContext
+            {
+                Flow = Object.FindFirstObjectByType<PrototypeGameFlow>(),
+                Lawn = Object.FindFirstObjectByType<LawnGridController>(),
+                Mower = Object.FindFirstObjectByType<MowerMovementController>(),
+                Joystick = Object.FindFirstObjectByType<VirtualJoystickInputSource>(),
+                Ui = Object.FindFirstObjectByType<PrototypeUIController>()
+            };
+
+            Assert.That(context.Flow, Is.Not.Null);
+            Assert.That(context.Lawn, Is.Not.Null);
+            Assert.That(context.Mower, Is.Not.Null);
+            Assert.That(context.Joystick, Is.Not.Null);
+            Assert.That(context.Ui, Is.Not.Null);
+            Assert.That(context.Lawn.Grid.TotalCells, Is.GreaterThanOrEqualTo(1000));
+            return context;
+        }
+
+        private static T RequireSingle<T>() where T : Component
+        {
+            T[] components = Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.That(components, Has.Length.EqualTo(1), $"Expected exactly one {typeof(T).Name}.");
+            return components[0];
+        }
+
+        private static GameObject FindPrototypeRoot()
+        {
+            GameObject found = null;
+            int count = 0;
+            foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                if (root.name != "MowingPrototype")
+                {
+                    continue;
+                }
+
+                found = root;
+                count++;
+            }
+
+            Assert.That(count, Is.EqualTo(1));
+            return found;
+        }
+
+        private static Transform RequireChild(Transform root, string path)
+        {
+            Transform child = root.Find(path);
+            Assert.That(child, Is.Not.Null, $"Missing required presentation object: {path}");
+            return child;
+        }
+
+        private static void AssertRendererMaterial(Transform item)
+        {
+            Renderer renderer = item.GetComponent<Renderer>();
+            Assert.That(renderer, Is.Not.Null, $"{item.name} is missing a renderer.");
+            Assert.That(renderer.sharedMaterial, Is.Not.Null, $"{item.name} is missing a shared material.");
+        }
+
+        private static IEnumerator MowToCompletion(PrototypeContext context, AutomationJoystickDriver driver, RunObservation observation)
+        {
+            const float side = 4.9f;
+            const float minZ = -7.8f;
+            const float maxZ = 7.8f;
+            const int rows = 17;
+
+            yield return DriveTo(context, driver, observation, new Vector3(-side, context.Mower.transform.position.y, minZ));
+            for (int row = 0; row < rows && context.Flow.State == PrototypeState.Playing; row++)
+            {
+                float progress = rows == 1 ? 0f : (float)row / (rows - 1);
+                float z = Mathf.Lerp(minZ, maxZ, progress);
+                float x = row % 2 == 0 ? side : -side;
+                yield return DriveTo(context, driver, observation, new Vector3(x, context.Mower.transform.position.y, z));
+            }
+
+            driver.Stop();
+            yield return new WaitForFixedUpdate();
+            Observe(context, observation);
+        }
+
+        private static IEnumerator DriveTo(PrototypeContext context, AutomationJoystickDriver driver, RunObservation observation, Vector3 target)
+        {
+            const float arrivalDistance = 0.35f;
+            const int maximumFixedSteps = 3000;
+            int fixedSteps = 0;
+
+            while (context.Flow.State == PrototypeState.Playing)
+            {
+                Vector3 delta = target - context.Mower.transform.position;
+                Vector2 movement = new Vector2(delta.x, delta.z);
+                if (movement.magnitude <= arrivalDistance)
+                {
+                    break;
+                }
+
+                Assert.That(fixedSteps++, Is.LessThan(maximumFixedSteps), "Automated mower driver did not reach its waypoint.");
+                driver.SetDirection(movement.normalized);
+                yield return new WaitForFixedUpdate();
+                Observe(context, observation);
+            }
+
+            driver.Stop();
+            yield return new WaitForFixedUpdate();
+            Observe(context, observation);
+        }
+
+        private static void Observe(PrototypeContext context, RunObservation observation)
+        {
+            float progress = context.Lawn.Grid.Progress;
+            Assert.That(progress, Is.GreaterThanOrEqualTo(observation.LastProgress - 0.0001f));
+            if (observation.LastState != PrototypeState.Completed && context.Flow.State == PrototypeState.Completed)
+            {
+                observation.CompletionTransitions++;
+            }
+
+            observation.LastProgress = progress;
+            observation.LastState = context.Flow.State;
+            observation.MaximumSpeed = Mathf.Max(observation.MaximumSpeed, context.Mower.CurrentSpeed);
+        }
+
+        private static void AssertCompletedOnce(PrototypeContext context, RunObservation observation)
+        {
+            Assert.That(context.Lawn.Grid.Progress, Is.GreaterThanOrEqualTo(context.Lawn.Config.CompletionThreshold));
+            Assert.That(context.Flow.State, Is.EqualTo(PrototypeState.Completed));
+            Assert.That(observation.CompletionTransitions, Is.EqualTo(1));
+            Assert.That(context.Mower.InputEnabled, Is.False);
+            Assert.That(context.Ui.IsCompletionVisible, Is.True);
+        }
+
+        private static void AssertReset(PrototypeContext context, Vector3 startPosition, Quaternion startRotation)
+        {
+            Assert.That(context.Flow.State, Is.EqualTo(PrototypeState.Playing));
+            Assert.That(context.Lawn.Grid.Progress, Is.Zero);
+            AssertAllCellsUncut(context.Lawn);
+            Rigidbody mowerBody = context.Mower.GetComponent<Rigidbody>();
+            Assert.That(Vector3.Distance(mowerBody.position, startPosition), Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(mowerBody.rotation, startRotation), Is.LessThan(0.01f));
+            Assert.That(context.Mower.InputEnabled, Is.True);
+            Assert.That(context.Ui.IsCompletionVisible, Is.False);
+        }
+
+        private static void AssertAllCellsUncut(LawnGridController lawn)
+        {
+            for (int z = 0; z < lawn.Grid.LengthCells; z++)
+            {
+                for (int x = 0; x < lawn.Grid.WidthCells; x++)
+                {
+                    Assert.That(lawn.Grid.IsCut(x, z), Is.False, $"Cell ({x}, {z}) remained cut after reset.");
+                }
+            }
+        }
+
+        private static void AssertBoundaryCutting(PrototypeContext context)
+        {
+            MowerCutDetector detector = Object.FindFirstObjectByType<MowerCutDetector>();
+            Assert.That(detector, Is.Not.Null);
+
+            Vector3[] corners =
+            {
+                context.Lawn.GetCellWorldCenter(0, 0),
+                context.Lawn.GetCellWorldCenter(context.Lawn.Grid.WidthCells - 1, 0),
+                context.Lawn.GetCellWorldCenter(0, context.Lawn.Grid.LengthCells - 1),
+                context.Lawn.GetCellWorldCenter(context.Lawn.Grid.WidthCells - 1, context.Lawn.Grid.LengthCells - 1)
+            };
+
+            foreach (Vector3 corner in corners)
+            {
+                context.Flow.RestartPrototype();
+                Assert.That(detector.CutAt(corner), Is.GreaterThan(0));
+            }
+
+            context.Flow.RestartPrototype();
+            Vector3 partiallyOutside = context.Lawn.transform.TransformPoint(new Vector3(-context.Lawn.Config.Width * 0.5f - 0.15f, 0f, 0f));
+            Assert.That(detector.CutAt(partiallyOutside), Is.GreaterThan(0));
+            Assert.That(detector.CutAt(partiallyOutside), Is.Zero);
+
+            Vector3 fullyOutside = context.Lawn.transform.TransformPoint(new Vector3(-context.Lawn.Config.Width, 0f, 0f));
+            Assert.That(detector.CutAt(fullyOutside), Is.Zero);
+        }
+
+        private static void AssertRectIsInside(RectTransform parent, RectTransform child)
+        {
+            Vector3[] corners = new Vector3[4];
+            child.GetWorldCorners(corners);
+            foreach (Vector3 corner in corners)
+            {
+                Vector3 local = parent.InverseTransformPoint(corner);
+                Assert.That(local.x, Is.InRange(parent.rect.xMin - 0.01f, parent.rect.xMax + 0.01f));
+                Assert.That(local.y, Is.InRange(parent.rect.yMin - 0.01f, parent.rect.yMax + 0.01f));
+            }
+        }
+
+        private sealed class PrototypeContext
+        {
+            public PrototypeGameFlow Flow;
+            public LawnGridController Lawn;
+            public MowerMovementController Mower;
+            public VirtualJoystickInputSource Joystick;
+            public PrototypeUIController Ui;
+        }
+
+        private sealed class RunObservation
+        {
+            public RunObservation(PrototypeState state, float progress)
+            {
+                LastState = state;
+                LastProgress = progress;
+            }
+
+            public PrototypeState LastState;
+            public float LastProgress;
+            public int CompletionTransitions;
+            public float MaximumSpeed;
+        }
+
+        private sealed class AutomationJoystickDriver
+        {
+            private readonly VirtualJoystickInputSource _joystick;
+            private readonly RectTransform _background;
+            private readonly PointerEventData _pointerEvent;
+
+            public AutomationJoystickDriver(VirtualJoystickInputSource joystick, EventSystem eventSystem)
+            {
+                _joystick = joystick;
+                _background = joystick.GetComponent<RectTransform>();
+                _pointerEvent = new PointerEventData(eventSystem);
+            }
+
+            public void SetDirection(Vector2 direction)
+            {
+                Vector2 clamped = Vector2.ClampMagnitude(direction, 1f);
+                float radius = Mathf.Min(_background.rect.width, _background.rect.height) * 0.45f;
+                Vector3 worldPoint = _background.TransformPoint(clamped * radius);
+                _pointerEvent.position = RectTransformUtility.WorldToScreenPoint(null, worldPoint);
+                _joystick.OnDrag(_pointerEvent);
+            }
+
+            public void Stop()
+            {
+                _joystick.OnPointerUp(_pointerEvent);
+            }
+        }
+    }
+}

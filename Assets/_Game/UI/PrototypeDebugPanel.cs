@@ -8,13 +8,16 @@ namespace LawnEmpire.UI
 {
     public sealed class PrototypeDebugPanel : MonoBehaviour
     {
-        [SerializeField] private bool enabledForDevelopment = true;
+        [SerializeField] private bool enabledForDevelopment;
         [SerializeField] private Text debugText;
         [SerializeField] private LawnGridController lawn;
         [SerializeField] private MowerMovementController mower;
         [SerializeField] private PrototypeGameFlow gameFlow;
 
         private float _nextRefreshTime;
+
+        public bool IsConfigured => debugText != null && lawn != null && mower != null && gameFlow != null;
+        public bool EnabledForDevelopment => enabledForDevelopment;
 
         public void Configure(Text label, LawnGridController lawnController, MowerMovementController mowerController, PrototypeGameFlow flow, bool enabledByDefault)
         {

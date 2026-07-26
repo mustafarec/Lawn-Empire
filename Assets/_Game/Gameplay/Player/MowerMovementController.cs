@@ -15,6 +15,7 @@ namespace LawnEmpire.Gameplay.Player
         public bool InputEnabled { get; private set; }
         public bool IsConfigured => config != null && input != null;
         public float CurrentSpeed { get; private set; }
+        public float ConfiguredMaximumForwardSpeed => config == null ? 0f : config.MaximumForwardSpeed;
 
         private void Awake()
         {
@@ -35,7 +36,8 @@ namespace LawnEmpire.Gameplay.Player
 
             _rigidbody.collisionDetectionMode = config.CollisionDetection;
             _rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
-            _rigidbody.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            _rigidbody.useGravity = false;
+            _rigidbody.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             InputEnabled = true;
         }
 

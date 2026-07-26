@@ -1,6 +1,8 @@
 using System;
 using LawnEmpire.Gameplay.Lawn;
+using LawnEmpire.Services;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace LawnEmpire.Tests.EditMode
 {
@@ -111,6 +113,39 @@ namespace LawnEmpire.Tests.EditMode
             LawnGrid lawn = new LawnGrid(2, 2);
             Assert.Throws<ArgumentOutOfRangeException>(() => lawn.IsComplete(0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => lawn.IsComplete(1.01f));
+        }
+
+        [Test]
+        public void ThousandCellLawnRemainsIdempotentAtEdges()
+        {
+            LawnGrid lawn = new LawnGrid(40, 25);
+
+            Assert.That(lawn.TotalCells, Is.EqualTo(1000));
+            Assert.That(lawn.CutRectangle(-10, -10, 0, 0), Is.EqualTo(1));
+            Assert.That(lawn.CutRectangle(39, 24, 50, 50), Is.EqualTo(1));
+            Assert.That(lawn.CutRectangle(-10, -10, 50, 50), Is.EqualTo(998));
+            Assert.That(lawn.CutRectangle(-10, -10, 50, 50), Is.Zero);
+            Assert.That(lawn.CutCells, Is.EqualTo(lawn.TotalCells));
+        }
+
+        [Test]
+        public void OptionalFeedbackIsSafeWithoutAudioOrHaptics()
+        {
+            OptionalAudioFeedback audio = new OptionalAudioFeedback(null, null);
+            NoOpHapticFeedback haptics = new NoOpHapticFeedback();
+
+            Assert.DoesNotThrow(() => audio.PlayCut());
+            Assert.DoesNotThrow(() => audio.ResetFeedback());
+            Assert.DoesNotThrow(() => haptics.PlayLightImpact());
+        }
+
+        [Test]
+        public void ProjectIsConfiguredForPortraitOrientation()
+        {
+            string projectSettingsPath = System.IO.Path.Combine(Application.dataPath, "..", "ProjectSettings", "ProjectSettings.asset");
+            string projectSettings = System.IO.File.ReadAllText(projectSettingsPath);
+
+            Assert.That(projectSettings, Does.Contain("defaultScreenOrientation: 1"));
         }
     }
 }

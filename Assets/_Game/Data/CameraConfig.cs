@@ -5,10 +5,10 @@ namespace LawnEmpire.Data
     [CreateAssetMenu(menuName = "Lawn Empire/Prototype/Camera Config", fileName = "CameraConfig")]
     public sealed class CameraConfig : ScriptableObject
     {
-        [SerializeField] private Vector3 offset = new Vector3(8f, 11f, -8f);
-        [SerializeField] private Vector3 lookTargetOffset = new Vector3(0f, 0.4f, 1.5f);
-        [SerializeField, Min(0.01f)] private float damping = 0.18f;
-        [SerializeField, Min(1f)] private float orthographicSize = 8.5f;
+        [SerializeField] private Vector3 offset = new Vector3(6.8f, 10.5f, -8.5f);
+        [SerializeField] private Vector3 lookTargetOffset = new Vector3(0f, 0.4f, 2.2f);
+        [SerializeField, Min(0.01f)] private float damping = 0.14f;
+        [SerializeField, Min(1f)] private float orthographicSize = 9.4f;
 
         public Vector3 Offset => offset;
         public Vector3 LookTargetOffset => lookTargetOffset;

@@ -71,3 +71,11 @@ Use this log for decisions that affect future implementation. Add the date, stat
 - **Context:** The first playable milestone must validate one-thumb mowing without committing to production vegetation or broader game systems.
 - **Decision:** Use a deterministic logical lawn grid, one combined placeholder grass mesh, Rigidbody mower movement, Input System keyboard/joystick adapters, and an idempotent Editor scene builder.
 - **Consequence:** The prototype supports 1,000+ cells without per-cell behaviours; production grass rendering remains replaceable after mobile profiling.
+
+## ADR-010: Milestone 2.5 presentation prototype
+
+- **Date:** 2026-07-26
+- **Status:** Accepted
+- **Context:** The mowing prototype needs coherent portrait presentation for internal playtests and advertising-concept capture without starting the vertical slice.
+- **Decision:** Keep the existing gameplay/input architecture and use built-in uGUI, one vertex-coloured lawn mesh, a procedural primitive mower, static suburban placeholder primitives, and the existing orthographic follow camera.
+- **Consequence:** No package or gameplay system is added; authored UI art, font, mower/environment models, audio, and production vegetation remain later replacements after visual and device review.

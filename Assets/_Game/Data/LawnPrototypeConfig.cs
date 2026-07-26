@@ -9,7 +9,7 @@ namespace LawnEmpire.Data
         [SerializeField, Min(1f)] private float length = 18f;
         [SerializeField, Min(0.1f)] private float logicalCellSize = 0.4f;
         [SerializeField, Range(0.01f, 1f)] private float completionThreshold = 0.9f;
-        [SerializeField, Range(0.5f, 1f)] private float visualDensity = 0.92f;
+        [SerializeField, Range(0.5f, 1f)] private float visualDensity = 0.995f;
 
         public float Width => width;
         public float Length => length;

@@ -2,7 +2,8 @@
   "name": "LawnEmpire.Tests.PlayMode",
   "rootNamespace": "LawnEmpire.Tests.PlayMode",
   "references": [
-    "LawnEmpire.Runtime"
+    "LawnEmpire.Runtime",
+    "UnityEngine.UI"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

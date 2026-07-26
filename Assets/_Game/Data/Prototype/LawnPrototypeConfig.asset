@@ -16,4 +16,4 @@ MonoBehaviour:
   length: 18
   logicalCellSize: 0.4
   completionThreshold: 0.9
-  visualDensity: 0.92
+  visualDensity: 0.995

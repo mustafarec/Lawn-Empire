@@ -6,18 +6,18 @@ Mobile lawn-restoration game for Android and iOS, built with Unity 6.3 LTS and U
 
 This is a Unity 6.3 LTS Universal 3D URP project. Add this repository folder in Unity Hub and open it; Unity will import the included `Packages/`, `ProjectSettings/`, and URP settings assets.
 
-The project is portrait-only. Milestone 2 contains only the generated `Prototype_Mowing` technical prototype; Boot, MainMenu, progression, and production content remain out of scope.
+The project is portrait-only. Milestone 2.5 contains only the generated `Prototype_Mowing` presentation prototype; Boot, MainMenu, progression, and production content remain out of scope.
 
 ## Mowing prototype
 
-1. In Unity, run **Tools > Lawn Empire > Build Mowing Prototype**. The command safely creates or refreshes `Assets/_Game/Scenes/Prototype_Mowing.unity`, required configuration assets, placeholder materials, UI, and Build Settings entry.
+1. In Unity, run **Tools > Lawn Empire > Build Mowing Prototype**. The command safely creates or refreshes `Assets/_Game/Scenes/Prototype_Mowing.unity`, required configuration assets, shared placeholder materials, portrait UI, procedural mower, suburban environment, and Build Settings entry.
 2. Open `Prototype_Mowing` and enter Play Mode.
 3. Move with **WASD**, the **arrow keys**, or the lower-left virtual joystick. Crossing uncut grass increases the percentage; the prototype completes at 90% by default.
-4. Use the completion panel's **Restart** button to reset the lawn and mower without reloading the scene.
+4. Use the completion panel's **Mow Again** button to reset the lawn and mower without reloading the scene.
 
-Designer-facing values live in `Assets/_Game/Data/Prototype`: lawn dimensions/cell size/completion threshold, mower speed/acceleration/cutting width, camera framing, and feedback rate limits. The prototype remains functional when no audio clip or haptic implementation is assigned.
+Designer-facing values live in `Assets/_Game/Data/Prototype`: lawn dimensions/cell size/completion threshold, mower speed/acceleration/cutting width, camera framing, and feedback rate limits. Development diagnostics are hidden by default but remain available through `PrototypeDebugPanel.enabledForDevelopment`. The prototype remains functional when no audio clip or haptic implementation is assigned.
 
-Run Edit Mode and Play Mode tests from **Window > General > Test Runner**. The Edit Mode suite validates deterministic lawn state; the Play Mode test validates generated scene completion and restart wiring.
+Run Edit Mode and Play Mode tests from **Window > General > Test Runner**. The Edit Mode suite validates deterministic lawn state; Play Mode validates generated presentation references, portrait safe-area layout, completion/restart wiring, two automated mowing runs, 25 restarts, and stable object counts.
 
 ## Build
 
@@ -44,4 +44,5 @@ Before the first asset commit, initialize Git if necessary and run `git lfs inst
 - [Technical plan](Docs/TECHNICAL_PLAN.md)
 - [Architecture decisions](Docs/DECISIONS.md)
 - [Test plan](Docs/TEST_PLAN.md)
+- [Presentation prototype](Docs/PRESENTATION_PROTOTYPE.md)
 - [Repository rules](AGENTS.md)

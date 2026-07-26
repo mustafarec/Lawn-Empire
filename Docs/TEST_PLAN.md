@@ -14,7 +14,9 @@ Keep lawn-job rules deterministic and testable while validating mobile interacti
 - Add an Edit Mode test with every new deterministic non-MonoBehaviour rule.
 - Keep test data small and explicit; no network, device, clock, or random dependency unless injected and controlled.
 - Milestone 2 Edit Mode tests cover new/reset state, single and repeated cuts, progress, thresholds, bounds, rectangular regions, and invalid configuration.
-- The focused Play Mode test loads the generated prototype, completes the logical lawn, verifies input/UI completion state, restarts in place, and confirms the lawn returns to zero progress.
+- Play Mode coverage loads the generated prototype, validates presentation references and hierarchy, completes the logical lawn, invokes the **Mow Again** button, and confirms the lawn returns to zero progress.
+- Automation also completes the yard twice through the virtual joystick, performs 25 in-place restarts, validates boundary cuts and optional feedback, and checks that transform, renderer, feedback, UI, and input object counts do not grow.
+- Builder validation checks one required root/component set, portrait orientation, shared materials, hidden initial completion/debug states, mower/environment hierarchy, and exactly one EventSystem. Run the two-run command-line builder validation before accepting builder changes.
 
 Run the scene generator before the Play Mode suite:
 
@@ -31,6 +33,7 @@ Before accepting a vertical-slice milestone:
 3. Profile the representative mowing yard on a mid-range and lower-end target device; record average frame rate, spikes, memory, draw calls, and thermal behaviour.
 4. Confirm a clean install works offline and that progress survives restart after local saving is implemented.
 5. Build Android and iOS release candidates from a clean checkout; iOS archive/signing is verified on macOS/Xcode.
+6. Capture 1080x1920 screenshots at start, partial mowing, and completion. Review HUD/joystick safe-area placement, mower silhouette and direction, cut-path contrast, environment framing, completion hierarchy, text legibility, and clipping on at least one notched Android and iOS device.
 
 ## Quality gates
 
