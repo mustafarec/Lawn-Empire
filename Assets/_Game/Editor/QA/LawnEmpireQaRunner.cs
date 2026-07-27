@@ -68,6 +68,11 @@ namespace LawnEmpire.Editor.QA
             return StartFullQa("3B1");
         }
 
+        public static string StartPressureWasherAssetQa()
+        {
+            return PressureWasherAssetQaRunner.Start();
+        }
+
         private static string StartFullQa(string milestone)
         {
             LawnEmpireQaRun existing = Load();

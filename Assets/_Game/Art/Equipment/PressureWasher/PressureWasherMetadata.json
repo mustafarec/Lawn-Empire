@@ -1,0 +1,17 @@
+{
+  "source": "AssetSource/ThreeJS/PressureWasher",
+  "sourceQuality": "APPROVED ORIGINAL PROCEDURAL SOURCE",
+  "unityUnitsPerMetre": 1.0,
+  "upAxis": "+Y",
+  "forwardAxis": "+Z",
+  "origin": "GroundContactReference",
+  "unitPrefab": "Assets/_Game/Art/Equipment/PressureWasher/PressureWasherUnit.prefab",
+  "sprayToolPrefab": "Assets/_Game/Art/Equipment/PressureWasher/PressureWasherSprayTool.prefab",
+  "displayPrefab": "Assets/_Game/Art/Equipment/PressureWasher/PressureWasherDisplay.prefab",
+  "unitLodTriangles": [15792, 6192, 2104],
+  "sprayToolLodTriangles": [4876, 2316, 684],
+  "staticHose": "Baked reel coil; no runtime rope or joints",
+  "sprayDirection": "+Z from WaterSpraySocket and MistSocket",
+  "gameplayOwnership": "None; art prefabs only",
+  "collisionProxy": "Disabled authoring proxies only"
+}

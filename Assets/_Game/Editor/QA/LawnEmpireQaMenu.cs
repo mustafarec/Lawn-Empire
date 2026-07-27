@@ -13,6 +13,12 @@ namespace LawnEmpire.Editor.QA
             Debug.Log(LawnEmpireQaRunner.StartMilestone3AFullQa());
         }
 
+        [MenuItem("Tools/Lawn Empire/QA/Run Pressure Washer Asset QA")]
+        public static void RunPressureWasherAssetQa()
+        {
+            Debug.Log(LawnEmpireQaRunner.StartPressureWasherAssetQa());
+        }
+
         [MenuItem("Tools/Lawn Empire/QA/Show Current QA Status")]
         public static void ShowCurrentQaStatus()
         {
