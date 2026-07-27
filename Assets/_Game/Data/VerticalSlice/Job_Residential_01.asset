@@ -19,10 +19,13 @@ MonoBehaviour:
   sceneName: Job_Residential_01
   requiredTasks:
   - stableTaskId: mow_front_lawn
+    displayName: Mowing
     taskType: 0
+    tool: {fileID: 11400000, guid: 234e38e003e4f6340895801af98780a3, type: 2}
     requiredCompletion: 1
   reward: {fileID: 11400000, guid: 33d031260ca93c548af0266f4676f4c3, type: 2}
   starCriteria: {fileID: 11400000, guid: 46f15200ba2d1234194f486da18fbb06, type: 2}
   minimumCompanyLevel: 1
   minimumReputation: 0
+  requiredCompletedJobId: 
   repeatable: 1

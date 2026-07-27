@@ -15,6 +15,9 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Job_Residential_01.unity
     guid: 5be7307d229b3e64c9a7c810043eefef
   - enabled: 1
+    path: Assets/_Game/Scenes/Job_Residential_02.unity
+    guid: ccb076639b73ccf4893863a806958530
+  - enabled: 1
     path: Assets/_Game/Scenes/Prototype_Mowing.unity
     guid: 1004890f2699c044fb90322ab9667a1d
   m_configObjects:

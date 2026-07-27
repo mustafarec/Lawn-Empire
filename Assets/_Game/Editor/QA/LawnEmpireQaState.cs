@@ -25,6 +25,20 @@ namespace LawnEmpire.Editor.QA
         ReturningToCompany,
         WaitingForRewardedHub,
         CapturingRewardedHub,
+        CapturingUnlockedHub,
+        StartingJob2,
+        WaitingForJob2Scene,
+        WaitingForJob2Session,
+        CapturingJob2Mowing,
+        CompletingJob2Mowing,
+        WaitingForTrimming,
+        CapturingJob2Trimming,
+        CompletingJob2Trimming,
+        WaitingForJob2Result,
+        CapturingJob2Result,
+        ReturningAfterJob2,
+        WaitingForFinalHub,
+        CapturingFinalHub,
         VerifyingPersistence,
         ExitingPlayMode,
         RunningEditModeTests,
@@ -57,7 +71,11 @@ namespace LawnEmpire.Editor.QA
                 LawnEmpireQaState.WaitingForCompanyHub => 45d,
                 LawnEmpireQaState.WaitingForJobScene => 45d,
                 LawnEmpireQaState.WaitingForJobSession => 45d,
+                LawnEmpireQaState.WaitingForJob2Session => 45d,
+                LawnEmpireQaState.WaitingForTrimming => 45d,
                 LawnEmpireQaState.CompletingJob => 240d,
+                LawnEmpireQaState.CompletingJob2Mowing => 240d,
+                LawnEmpireQaState.CompletingJob2Trimming => 900d,
                 LawnEmpireQaState.WaitingForResult => 45d,
                 LawnEmpireQaState.VerifyingPersistence => 120d,
                 LawnEmpireQaState.ExitingPlayMode => 60d,
@@ -67,7 +85,12 @@ namespace LawnEmpire.Editor.QA
                 LawnEmpireQaState.CapturingCleanHub or
                 LawnEmpireQaState.CapturingActiveJob or
                 LawnEmpireQaState.CapturingResult or
-                LawnEmpireQaState.CapturingRewardedHub => 45d,
+                LawnEmpireQaState.CapturingRewardedHub or
+                LawnEmpireQaState.CapturingUnlockedHub or
+                LawnEmpireQaState.CapturingJob2Mowing or
+                LawnEmpireQaState.CapturingJob2Trimming or
+                LawnEmpireQaState.CapturingJob2Result or
+                LawnEmpireQaState.CapturingFinalHub => 45d,
                 _ => 60d
             };
 
@@ -89,6 +112,7 @@ namespace LawnEmpire.Editor.QA
     public sealed class LawnEmpireQaRun
     {
         public string runId;
+        public string milestone;
         public string currentState;
         public string status;
         public string statusMessage;
@@ -123,10 +147,13 @@ namespace LawnEmpire.Editor.QA
         public int captureAttempts;
         public int companyHubLoadCount;
         public int jobSceneLoadCount;
+        public int job2SceneLoadCount;
         public int cleanCash;
         public int cleanReputation;
         public int rewardedCash;
         public int rewardedReputation;
+        public int preJob2Cash;
+        public int preJob2Reputation;
         public int resultStars;
         public int resultBaseCash;
         public int resultPerformanceCash;
@@ -154,6 +181,10 @@ namespace LawnEmpire.Editor.QA
         public bool rewardsPassed;
         public bool persistencePassed;
         public bool firstCompletionClaimed;
+        public bool job2InitiallyLocked;
+        public bool job2Unlocked;
+        public bool taskTransitionPassed;
+        public bool edgeTrimmingPassed;
         public bool originalRunInBackground;
         public bool originalEnterPlayModeOptionsEnabled;
         public int originalEnterPlayModeOptions;

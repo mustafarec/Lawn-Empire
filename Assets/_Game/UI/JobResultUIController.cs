@@ -127,13 +127,17 @@ namespace LawnEmpire.UI
             }
 
             DisplayedResult = result;
-            completionText.text = "100% Lawn Complete";
+            completionText.text = result.CompletedTaskCount <= 1
+                ? "All Tasks Complete"
+                : $"All {result.CompletedTaskCount} Tasks Complete";
             elapsedText.text = $"Active Time  {FormatTime(result.ElapsedActiveSeconds)}";
-            distanceText.text = $"Mower Distance  {result.MowerTravelDistance:0} m";
+            distanceText.text = result.TrimmerTravelDistance > 0f
+                ? $"Mower  {result.MowerTravelDistance:0} m   Trimmer  {result.TrimmerTravelDistance:0} m"
+                : $"Mower Distance  {result.MowerTravelDistance:0} m";
             parTimeText.text =
                 $"Par Time  {FormatTime(result.ParTimeSeconds)}  {(result.UnderParTime ? "Met" : "Missed")}";
             distanceTargetText.text =
-                $"Distance Target  {result.DistanceTarget:0} m  {(result.UnderDistanceTarget ? "Met" : "Missed")}";
+                $"Efficiency  {result.EfficiencyDistance:0}/{result.DistanceTarget:0} m  {(result.UnderDistanceTarget ? "Met" : "Missed")}";
             baseRewardText.text = $"Base Reward  +${result.BaseCash:N0}";
             performanceBonusText.text = $"Performance Bonus  +${result.PerformanceCash:N0}";
             firstCompletionBonusText.text = result.FirstCompletionCash > 0

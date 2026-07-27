@@ -14,6 +14,8 @@ namespace LawnEmpire.Gameplay.Jobs
         public bool UnderDistanceTarget { get; internal set; }
         public float ElapsedActiveSeconds { get; internal set; }
         public float MowerTravelDistance { get; internal set; }
+        public float TrimmerTravelDistance { get; internal set; }
+        public float EfficiencyDistance { get; internal set; }
         public float ManualLawnProgress { get; internal set; }
         public float FinalLawnProgress { get; internal set; }
         public float ParTimeSeconds { get; internal set; }
@@ -26,6 +28,7 @@ namespace LawnEmpire.Gameplay.Jobs
         public bool NewBestStars { get; internal set; }
         public bool NewBestTime { get; internal set; }
         public bool NewBestDistance { get; internal set; }
+        public int CompletedTaskCount { get; internal set; }
     }
 
     public static class JobProgressionProcessor
@@ -36,7 +39,7 @@ namespace LawnEmpire.Gameplay.Jobs
             if (profile == null ||
                 job == null ||
                 !job.IsConfigured ||
-                !run.Completed ||
+                !run.AllTasksCompleted ||
                 run.FinalLawnProgress < 0.9999f ||
                 !string.Equals(job.StableId, run.JobId, System.StringComparison.Ordinal))
             {
@@ -46,7 +49,7 @@ namespace LawnEmpire.Gameplay.Jobs
             StarEvaluation stars = JobScoringCalculator.Calculate(
                 true,
                 run.ElapsedActiveSeconds,
-                run.MowerTravelDistance,
+                run.TotalToolDistance,
                 job.StarCriteria.ParCompletionTimeSeconds,
                 job.StarCriteria.ParMowerDistance);
             result.IsValid = true;
@@ -77,8 +80,8 @@ namespace LawnEmpire.Gameplay.Jobs
             result.NewBestStars = stars.Stars > progress.BestStars;
             result.NewBestTime = progress.BestCompletionTimeSeconds < 0f ||
                                  run.ElapsedActiveSeconds < progress.BestCompletionTimeSeconds;
-            result.NewBestDistance = progress.BestMowerDistance < 0f ||
-                                     run.MowerTravelDistance < progress.BestMowerDistance;
+            result.NewBestDistance = progress.BestEfficiencyDistance < 0f ||
+                                     run.TotalToolDistance < progress.BestEfficiencyDistance;
 
             profile.AddRewards(reward.TotalCash, reward.Reputation);
             progress.Completed = true;
@@ -96,7 +99,9 @@ namespace LawnEmpire.Gameplay.Jobs
 
             if (result.NewBestDistance)
             {
+                progress.BestEfficiencyDistance = run.TotalToolDistance;
                 progress.BestMowerDistance = run.MowerTravelDistance;
+                progress.BestTrimmerDistance = run.TrimmerTravelDistance;
             }
 
             return result;
@@ -110,10 +115,13 @@ namespace LawnEmpire.Gameplay.Jobs
                 JobId = run.JobId,
                 ElapsedActiveSeconds = run.ElapsedActiveSeconds,
                 MowerTravelDistance = run.MowerTravelDistance,
+                TrimmerTravelDistance = run.TrimmerTravelDistance,
+                EfficiencyDistance = run.TotalToolDistance,
+                CompletedTaskCount = run.CompletedTaskCount,
                 ManualLawnProgress = run.ManualLawnProgress,
                 FinalLawnProgress = run.FinalLawnProgress,
                 ParTimeSeconds = job?.StarCriteria == null ? 0f : job.StarCriteria.ParCompletionTimeSeconds,
-                DistanceTarget = job?.StarCriteria == null ? 0f : job.StarCriteria.ParMowerDistance
+                DistanceTarget = job?.StarCriteria == null ? 0f : job.StarCriteria.EfficiencyDistanceTarget
             };
         }
     }

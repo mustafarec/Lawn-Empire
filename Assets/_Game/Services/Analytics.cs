@@ -18,6 +18,12 @@ namespace LawnEmpire.Services
         public const string SaveCreated = "save_created";
         public const string SaveLoaded = "save_loaded";
         public const string SaveRecovered = "save_recovered";
+        public const string JobTaskStarted = "job_task_started";
+        public const string JobTaskCompleted = "job_task_completed";
+        public const string ToolActivated = "tool_activated";
+        public const string EdgeSegmentTrimmed = "edge_segment_trimmed";
+        public const string MultiTaskJobCompleted = "multi_task_job_completed";
+        public const string JobUnlocked = "job_unlocked";
     }
 
     public interface IAnalyticsService

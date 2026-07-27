@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53eb19ff2e18160468470dab6eff3c97, type: 3}
+  m_Name: Job_Residential_02
+  m_EditorClassIdentifier: LawnEmpire.Runtime::LawnEmpire.Data.Jobs.JobDefinition
+  stableId: residential_curb_appeal_02
+  displayTitle: Curb Appeal Cleanup
+  customer: {fileID: 11400000, guid: c9efc3c72825442478ed949b50f7437d, type: 2}
+  property: {fileID: 11400000, guid: 03fc9f3bc4c21c146b65fc2fb370883b, type: 2}
+  sceneName: Job_Residential_02
+  requiredTasks:
+  - stableTaskId: mow_curb_appeal_lawn
+    displayName: Mowing
+    taskType: 0
+    tool: {fileID: 11400000, guid: 234e38e003e4f6340895801af98780a3, type: 2}
+    requiredCompletion: 1
+  - stableTaskId: trim_curb_appeal_edges
+    displayName: Edge Trimming
+    taskType: 1
+    tool: {fileID: 11400000, guid: 3bc57eebcbddd0840894160964e7c129, type: 2}
+    requiredCompletion: 0.95
+  reward: {fileID: 11400000, guid: 315596a2aba71e14995166f13f839064, type: 2}
+  starCriteria: {fileID: 11400000, guid: f520fa0cb4f4479469ee92e89711119e, type: 2}
+  minimumCompanyLevel: 1
+  minimumReputation: 20
+  requiredCompletedJobId: residential_mowing_01
+  repeatable: 1

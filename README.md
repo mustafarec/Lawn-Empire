@@ -6,7 +6,7 @@ Mobile lawn-restoration game for Android and iOS, built with Unity 6.3 LTS and U
 
 This is a Unity 6.3 LTS Universal 3D URP project. Add this repository folder in Unity Hub and open it; Unity will import the included `Packages/`, `ProjectSettings/`, and URP settings assets.
 
-The project is portrait-only. Milestone 3A adds the first offline company/job loop while retaining the generated `Prototype_Mowing` scene as the stable technical regression baseline.
+The project is portrait-only. Milestone 3B1 adds a second commercial job with ordered mowing and edge-trimming tasks while retaining `Prototype_Mowing` as the stable technical regression baseline.
 
 ## Vertical slice foundation
 
@@ -16,6 +16,8 @@ The project is portrait-only. Milestone 3A adds the first offline company/job lo
 4. Progress is stored as versioned JSON under `Application.persistentDataPath`. Use **Tools > Lawn Empire > Development > Reset Local Save** only for development resets.
 
 Generated vertical-slice content lives under `Assets/_Game/Data/VerticalSlice` and includes one customer, one property, one repeatable mowing job, reward/star criteria, a job catalog, and company-level thresholds. See [Vertical slice foundation](Docs/VERTICAL_SLICE_FOUNDATION.md) for rules and QA.
+
+For Milestone 3B1, run **Tools > Lawn Empire > Build Milestone 3B1**. `CompanyHub` then shows Job 1 and the unlockable `Curb Appeal Cleanup`; Job 2 keeps the player in one property while switching from mowing to edge trimming. See [Milestone 3B1](Docs/MILESTONE_3B1.md) for architecture, balance, save migration, and autonomous QA.
 
 ## Mowing prototype
 
@@ -55,4 +57,5 @@ Before the first asset commit, initialize Git if necessary and run `git lfs inst
 - [Test plan](Docs/TEST_PLAN.md)
 - [Presentation prototype](Docs/PRESENTATION_PROTOTYPE.md)
 - [Vertical slice foundation](Docs/VERTICAL_SLICE_FOUNDATION.md)
+- [Milestone 3B1](Docs/MILESTONE_3B1.md)
 - [Repository rules](AGENTS.md)

@@ -39,6 +39,18 @@ namespace LawnEmpire.Gameplay.Player
             lawnCenter = lawnCenterTarget;
         }
 
+        public void SetFollowTarget(Transform followTarget)
+        {
+            if (followTarget == null)
+            {
+                return;
+            }
+
+            target = followTarget;
+            CompletionOverviewActive = false;
+            SnapToTarget();
+        }
+
         private void Start()
         {
             if (!IsConfigured)

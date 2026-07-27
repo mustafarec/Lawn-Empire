@@ -11,6 +11,7 @@ using LawnEmpire.Gameplay.Jobs;
 using LawnEmpire.Gameplay.Lawn;
 using LawnEmpire.Gameplay.Player;
 using LawnEmpire.Gameplay.Tools;
+using LawnEmpire.Gameplay.Trimming;
 using LawnEmpire.Input;
 using LawnEmpire.Services;
 using LawnEmpire.UI;
@@ -28,7 +29,7 @@ namespace LawnEmpire.Editor.QA
     [InitializeOnLoad]
     public static class LawnEmpireQaRunner
     {
-        private const string SessionKey = "LawnEmpire.QA.ActiveRun.v1";
+        private const string SessionKey = "LawnEmpire.QA.ActiveRun.v2";
         private const string JobId = "residential_mowing_01";
         private const string BootSceneName = "Boot";
         private const string CompanyHubSceneName = "CompanyHub";
@@ -59,8 +60,22 @@ namespace LawnEmpire.Editor.QA
 
         public static string StartMilestone3AFullQa()
         {
+            return StartFullQa("3A");
+        }
+
+        public static string StartMilestone3B1FullQa()
+        {
+            return StartFullQa("3B1");
+        }
+
+        private static string StartFullQa(string milestone)
+        {
             LawnEmpireQaRun existing = Load();
-            if (existing != null && !LawnEmpireQaStateCatalog.IsTerminal(existing.state))
+            if (existing != null &&
+                !string.Equals(existing.status, "Completed", StringComparison.Ordinal) &&
+                !string.Equals(existing.status, "Failed", StringComparison.Ordinal) &&
+                !string.Equals(existing.status, "Cancelled", StringComparison.Ordinal) &&
+                !LawnEmpireQaStateCatalog.IsTerminal(existing.state))
             {
                 EnsureSubscriptions(existing);
                 return GetStatusJson();
@@ -74,10 +89,11 @@ namespace LawnEmpire.Editor.QA
             LawnEmpireQaRun run = new LawnEmpireQaRun
             {
                 runId = runId,
+                milestone = milestone,
                 state = LawnEmpireQaState.Preparing,
                 currentState = LawnEmpireQaState.Preparing.ToString(),
                 status = "Running",
-                statusMessage = "Preparing the Editor-owned Milestone 3A QA run.",
+                statusMessage = $"Preparing the Editor-owned Milestone {milestone} QA run.",
                 unityVersion = Application.unityVersion,
                 mcpVersion = ReadMcpVersion(),
                 branch = RunGit("branch --show-current"),
@@ -462,7 +478,10 @@ namespace LawnEmpire.Editor.QA
                     TickWaitingForCompanyHub(run);
                     break;
                 case LawnEmpireQaState.CapturingCleanHub:
-                    TickCapture(run, "01-company-hub-clean.png", LawnEmpireQaState.StartingJob);
+                    TickCapture(
+                        run,
+                        IsMilestone3B1(run) ? "01-company-hub-job2-locked.png" : "01-company-hub-clean.png",
+                        LawnEmpireQaState.StartingJob);
                     break;
                 case LawnEmpireQaState.StartingJob:
                     TickStartingJob(run);
@@ -493,6 +512,48 @@ namespace LawnEmpire.Editor.QA
                     break;
                 case LawnEmpireQaState.CapturingRewardedHub:
                     TickCapture(run, "04-company-hub-rewarded.png", LawnEmpireQaState.VerifyingPersistence);
+                    break;
+                case LawnEmpireQaState.CapturingUnlockedHub:
+                    TickCapture(run, "02-company-hub-job2-unlocked.png", LawnEmpireQaState.StartingJob2);
+                    break;
+                case LawnEmpireQaState.StartingJob2:
+                    TickStartingJob2(run);
+                    break;
+                case LawnEmpireQaState.WaitingForJob2Scene:
+                    TickWaitingForJob2Scene(run);
+                    break;
+                case LawnEmpireQaState.WaitingForJob2Session:
+                    TickWaitingForJob2Session(run);
+                    break;
+                case LawnEmpireQaState.CapturingJob2Mowing:
+                    TickCapture(run, "03-job2-mowing.png", LawnEmpireQaState.CompletingJob2Mowing);
+                    break;
+                case LawnEmpireQaState.CompletingJob2Mowing:
+                    TickCompletingJob2Mowing(run);
+                    break;
+                case LawnEmpireQaState.WaitingForTrimming:
+                    TickWaitingForTrimming(run);
+                    break;
+                case LawnEmpireQaState.CapturingJob2Trimming:
+                    TickCapture(run, "04-job2-edge-trimming.png", LawnEmpireQaState.CompletingJob2Trimming);
+                    break;
+                case LawnEmpireQaState.CompletingJob2Trimming:
+                    TickCompletingJob2Trimming(run);
+                    break;
+                case LawnEmpireQaState.WaitingForJob2Result:
+                    TickWaitingForJob2Result(run);
+                    break;
+                case LawnEmpireQaState.CapturingJob2Result:
+                    TickCapture(run, "05-job2-result.png", LawnEmpireQaState.ReturningAfterJob2);
+                    break;
+                case LawnEmpireQaState.ReturningAfterJob2:
+                    TickReturningAfterJob2(run);
+                    break;
+                case LawnEmpireQaState.WaitingForFinalHub:
+                    TickWaitingForFinalHub(run);
+                    break;
+                case LawnEmpireQaState.CapturingFinalHub:
+                    TickCapture(run, "06-company-hub-after-job2-rewards.png", LawnEmpireQaState.VerifyingPersistence);
                     break;
                 case LawnEmpireQaState.VerifyingPersistence:
                     TickVerifyingPersistence(run);
@@ -547,8 +608,8 @@ namespace LawnEmpire.Editor.QA
         {
             if (run.stateStep == 0)
             {
-                VerticalSliceFoundationBuilder.BuildFromCommandLine();
-                run.builderFingerprint = BuilderFingerprint();
+                BuildMilestone(run);
+                run.builderFingerprint = BuilderFingerprint(IsMilestone3B1(run));
                 run.stateStep = 1;
                 run.statusMessage = "First vertical-slice build finished.";
                 Save(run, true);
@@ -557,8 +618,8 @@ namespace LawnEmpire.Editor.QA
 
             if (run.stateStep == 1)
             {
-                VerticalSliceFoundationBuilder.BuildFromCommandLine();
-                string secondFingerprint = BuilderFingerprint();
+                BuildMilestone(run);
+                string secondFingerprint = BuilderFingerprint(IsMilestone3B1(run));
                 run.builderIdempotent = string.Equals(
                     run.builderFingerprint,
                     secondFingerprint,
@@ -569,7 +630,7 @@ namespace LawnEmpire.Editor.QA
                         $"Builder idempotency failed. first={run.builderFingerprint}, second={secondFingerprint}.");
                 }
 
-                run.buildScenesValid = ValidateBuildScenes();
+                run.buildScenesValid = ValidateBuildScenes(IsMilestone3B1(run));
                 ClearConsoleSafely();
                 Transition(
                     run,
@@ -661,6 +722,19 @@ namespace LawnEmpire.Editor.QA
             run.cleanCash = GameAppController.Instance.Profile.Cash;
             run.cleanReputation = GameAppController.Instance.Profile.Reputation;
             run.bootToHubPassed = hub.DisplayedJob != null;
+            if (IsMilestone3B1(run))
+            {
+                run.job2InitiallyLocked =
+                    hub.SecondJobButton != null &&
+                    !hub.SecondJobButton.interactable &&
+                    !GameAppController.Instance.IsJobUnlocked(
+                        GameAppController.Instance.JobCatalog.FindById(Milestone3B1Builder.Job2Id));
+                if (!run.job2InitiallyLocked)
+                {
+                    throw new InvalidOperationException("Job 2 was not locked on the clean profile.");
+                }
+            }
+
             Transition(run, LawnEmpireQaState.CapturingCleanHub, "Clean CompanyHub initialized exactly once.");
         }
 
@@ -709,7 +783,10 @@ namespace LawnEmpire.Editor.QA
                 LawnEmpireQaAssertions.RequireJobSession(true);
                 run.sessionPassed = true;
                 StopJoystick();
-                Transition(run, LawnEmpireQaState.CapturingActiveJob, "Live timer, mower distance, and HUD metrics advanced.");
+                Transition(
+                    run,
+                    IsMilestone3B1(run) ? LawnEmpireQaState.CompletingJob : LawnEmpireQaState.CapturingActiveJob,
+                    "Live timer, mower distance, and HUD metrics advanced.");
                 return;
             }
 
@@ -784,7 +861,10 @@ namespace LawnEmpire.Editor.QA
             run.completionPassed = true;
             run.scoringPassed = true;
             run.rewardsPassed = true;
-            Transition(run, LawnEmpireQaState.CapturingResult, "Result, deterministic scoring, and one-time rewards validated.");
+            Transition(
+                run,
+                IsMilestone3B1(run) ? LawnEmpireQaState.ReturningToCompany : LawnEmpireQaState.CapturingResult,
+                "Result, deterministic scoring, and one-time rewards validated.");
         }
 
         private static void TickReturningToCompany(LawnEmpireQaRun run)
@@ -825,7 +905,265 @@ namespace LawnEmpire.Editor.QA
                     $"Expected CompanyHub to have loaded twice after return; observed {run.companyHubLoadCount}.");
             }
 
+            if (IsMilestone3B1(run))
+            {
+                CompanyHubController hub = Object.FindFirstObjectByType<CompanyHubController>();
+                run.preJob2Cash = run.rewardedCash;
+                run.preJob2Reputation = run.rewardedReputation;
+                run.job2Unlocked =
+                    hub != null &&
+                    hub.SecondJobButton != null &&
+                    hub.SecondJobButton.interactable &&
+                    GameAppController.Instance.IsJobUnlocked(
+                        GameAppController.Instance.JobCatalog.FindById(Milestone3B1Builder.Job2Id));
+                if (!run.job2Unlocked)
+                {
+                    throw new InvalidOperationException("Job 1 completion did not unlock Job 2.");
+                }
+
+                Transition(run, LawnEmpireQaState.CapturingUnlockedHub, "Job 2 unlocked after Job 1 rewards.");
+                return;
+            }
+
             Transition(run, LawnEmpireQaState.CapturingRewardedHub, "Rewarded CompanyHub loaded once with one persistent service root.");
+        }
+
+        private static void TickStartingJob2(LawnEmpireQaRun run)
+        {
+            CompanyHubController hub = Object.FindFirstObjectByType<CompanyHubController>();
+            if (hub == null || hub.SecondJobButton == null || !hub.SecondJobButton.interactable)
+            {
+                throw new InvalidOperationException("Unlocked Job 2 button is not available.");
+            }
+
+            run.waypointIndex = 0;
+            hub.SecondJobButton.onClick.Invoke();
+            Transition(run, LawnEmpireQaState.WaitingForJob2Scene, "Invoked the real Job 2 Start button once.");
+        }
+
+        private static void TickWaitingForJob2Scene(LawnEmpireQaRun run)
+        {
+            if (SceneManager.GetActiveScene().name != "Job_Residential_02")
+            {
+                run.statusMessage = "Waiting for Job_Residential_02 to load.";
+                return;
+            }
+
+            if (run.job2SceneLoadCount != 1)
+            {
+                throw new InvalidOperationException($"Job_Residential_02 loaded {run.job2SceneLoadCount} times.");
+            }
+
+            run.lifecycleFrame = Time.frameCount;
+            Transition(run, LawnEmpireQaState.WaitingForJob2Session, "Job 2 scene loaded exactly once.");
+        }
+
+        private static void TickWaitingForJob2Session(LawnEmpireQaRun run)
+        {
+            if (Time.frameCount - run.lifecycleFrame < 2)
+            {
+                return;
+            }
+
+            JobSceneController scene = Object.FindFirstObjectByType<JobSceneController>();
+            if (scene == null ||
+                !scene.IsConfigured ||
+                scene.SceneJob.StableId != Milestone3B1Builder.Job2Id ||
+                scene.Session == null ||
+                scene.Session.State != JobSessionState.Active ||
+                scene.TaskCoordinator.CurrentTaskIndex != 0 ||
+                !(scene.TaskCoordinator.CurrentTask is MowingJobTaskController))
+            {
+                throw new InvalidOperationException("Job 2 did not start once with mowing as Task 1/2.");
+            }
+
+            if (scene.Session.ElapsedActiveSeconds >= 1f && scene.Session.MowerTravelDistance >= 1f)
+            {
+                StopJoystick();
+                Transition(run, LawnEmpireQaState.CapturingJob2Mowing, "Job 2 mowing accepted normal joystick input.");
+                return;
+            }
+
+            DriveMower(run);
+            run.statusMessage =
+                $"Advancing Job 2 mowing: time={scene.Session.ElapsedActiveSeconds:0.0}s, " +
+                $"distance={scene.Session.MowerTravelDistance:0.0}m.";
+        }
+
+        private static void TickCompletingJob2Mowing(LawnEmpireQaRun run)
+        {
+            JobSceneController scene = Object.FindFirstObjectByType<JobSceneController>();
+            PrototypeGameFlow flow = Object.FindFirstObjectByType<PrototypeGameFlow>();
+            LawnGridController lawn = Object.FindFirstObjectByType<LawnGridController>();
+            if (scene == null || flow == null || lawn == null)
+            {
+                throw new InvalidOperationException("Job 2 mowing systems disappeared.");
+            }
+
+            if (flow.State == PrototypeState.Playing)
+            {
+                DriveMower(run);
+                run.statusMessage = $"Normal-input Job 2 mowing: {lawn.Grid.Progress:P1}.";
+                return;
+            }
+
+            StopJoystick();
+            if (flow.State != PrototypeState.Completed || lawn.Grid.Progress < 0.9999f)
+            {
+                run.statusMessage = "Waiting for mowing cleanup to reach logical 100 percent.";
+                return;
+            }
+
+            run.waypointIndex = 0;
+            Transition(run, LawnEmpireQaState.WaitingForTrimming, "Mowing completed once; waiting for Task 2/2.");
+        }
+
+        private static void TickWaitingForTrimming(LawnEmpireQaRun run)
+        {
+            JobSceneController scene = Object.FindFirstObjectByType<JobSceneController>();
+            EdgeTrimmingTaskController task = Object.FindFirstObjectByType<EdgeTrimmingTaskController>(
+                FindObjectsInactive.Include);
+            if (scene == null || task == null || !task.IsActive)
+            {
+                run.statusMessage = "Waiting for the brief mowing-complete transition.";
+                return;
+            }
+
+            if (scene.TaskCoordinator.CurrentTaskIndex != 1 ||
+                scene.Session.CompletedTaskCount != 1 ||
+                scene.Session.State != JobSessionState.Active ||
+                !Object.FindFirstObjectByType<TrimmerMovementController>().InputEnabled)
+            {
+                throw new InvalidOperationException("Mowing-to-trimming transition produced invalid task, timer, or input state.");
+            }
+
+            run.taskTransitionPassed = true;
+            Transition(run, LawnEmpireQaState.CapturingJob2Trimming, "Trimmer activated once in the same property.");
+        }
+
+        private static void TickCompletingJob2Trimming(LawnEmpireQaRun run)
+        {
+            EdgeTrimmingTaskController task = Object.FindFirstObjectByType<EdgeTrimmingTaskController>(
+                FindObjectsInactive.Include);
+            EdgeTrimDetector detector = Object.FindFirstObjectByType<EdgeTrimDetector>();
+            if (task == null || detector == null || detector.State == null)
+            {
+                throw new InvalidOperationException("Edge task state or detector is unavailable.");
+            }
+
+            if (!task.IsComplete)
+            {
+                DriveTrimmer(run, task, detector);
+                run.statusMessage =
+                    $"Normal-input edge trimming: {task.NormalizedProgress:P1}, segment={run.waypointIndex}/{detector.State.SegmentCount}.";
+                return;
+            }
+
+            StopJoystick();
+            run.edgeTrimmingPassed = detector.State.IsComplete;
+            Transition(run, LawnEmpireQaState.WaitingForJob2Result, "Edge threshold reached through normal trimmer input.");
+        }
+
+        private static void TickWaitingForJob2Result(LawnEmpireQaRun run)
+        {
+            JobSceneController scene = Object.FindFirstObjectByType<JobSceneController>();
+            JobResult result = scene?.ResultUi?.DisplayedResult;
+            GameAppController app = GameAppController.Instance;
+            if (scene == null || !scene.ResultUi.IsVisible || result == null)
+            {
+                run.statusMessage = "Waiting for the single Job 2 result.";
+                return;
+            }
+
+            StarEvaluation expected = JobScoringCalculator.Calculate(
+                true,
+                result.ElapsedActiveSeconds,
+                result.EfficiencyDistance,
+                result.ParTimeSeconds,
+                result.DistanceTarget);
+            if (!result.IsValid ||
+                result.CompletedTaskCount != 2 ||
+                result.FinalLawnProgress < 0.9999f ||
+                result.StarsEarned != expected.Stars ||
+                !result.RewardApplied ||
+                !result.FirstCompletion ||
+                app.Profile.Cash != run.preJob2Cash + result.TotalCash ||
+                app.Profile.Reputation != run.preJob2Reputation + result.ReputationEarned)
+            {
+                throw new InvalidOperationException("Job 2 result, scoring, or one-time rewards are invalid.");
+            }
+
+            int cash = app.Profile.Cash;
+            if (app.CompleteActiveJob() != result || app.Profile.Cash != cash)
+            {
+                throw new InvalidOperationException("Job 2 rewards were applied more than once.");
+            }
+
+            JobProgress progress = app.Profile.FindJobProgress(Milestone3B1Builder.Job2Id);
+            run.resultElapsedSeconds = result.ElapsedActiveSeconds;
+            run.resultDistance = result.EfficiencyDistance;
+            run.resultManualProgress = result.ManualLawnProgress;
+            run.resultFinalProgress = result.FinalLawnProgress;
+            run.resultStars = result.StarsEarned;
+            run.resultBaseCash = result.BaseCash;
+            run.resultPerformanceCash = result.PerformanceCash;
+            run.resultFirstCompletionCash = result.FirstCompletionCash;
+            run.resultTotalCash = result.TotalCash;
+            run.resultReputation = result.ReputationEarned;
+            run.rewardedCash = app.Profile.Cash;
+            run.rewardedReputation = app.Profile.Reputation;
+            run.persistedBestStars = progress.BestStars;
+            run.persistedBestTime = progress.BestCompletionTimeSeconds;
+            run.persistedBestDistance = progress.BestEfficiencyDistance;
+            run.firstCompletionClaimed = progress.FirstCompletionRewardClaimed;
+            run.completionPassed = true;
+            run.scoringPassed = true;
+            run.rewardsPassed = true;
+            Transition(run, LawnEmpireQaState.CapturingJob2Result, "Job 2 result, scoring, and duplicate protection passed.");
+        }
+
+        private static void TickReturningAfterJob2(LawnEmpireQaRun run)
+        {
+            JobResultUIController result = Object.FindFirstObjectByType<JobResultUIController>();
+            if (result == null || !result.IsVisible || !result.ReturnButton.interactable)
+            {
+                throw new InvalidOperationException("Job 2 Return to Company button is unavailable.");
+            }
+
+            result.ReturnButton.onClick.Invoke();
+            Transition(run, LawnEmpireQaState.WaitingForFinalHub, "Invoked Return to Company after Job 2.");
+        }
+
+        private static void TickWaitingForFinalHub(LawnEmpireQaRun run)
+        {
+            if (SceneManager.GetActiveScene().name != CompanyHubSceneName)
+            {
+                return;
+            }
+
+            if (run.lifecycleFrame == 0)
+            {
+                run.lifecycleFrame = Time.frameCount;
+                return;
+            }
+
+            if (Time.frameCount - run.lifecycleFrame < 3)
+            {
+                return;
+            }
+
+            CompanyHubController hub = LawnEmpireQaAssertions.RequireCompanyHub(
+                false,
+                run.rewardedCash,
+                run.rewardedReputation);
+            if (!hub.SecondJobButton.interactable ||
+                !GameAppController.Instance.Profile.HasCompleted(Milestone3B1Builder.Job2Id) ||
+                run.companyHubLoadCount != 3)
+            {
+                throw new InvalidOperationException("Final Hub did not show both completed/unlocked commercial jobs.");
+            }
+
+            Transition(run, LawnEmpireQaState.CapturingFinalHub, "Final rewarded Hub shows both real job cards.");
         }
 
         private static void TickVerifyingPersistence(LawnEmpireQaRun run)
@@ -873,11 +1211,36 @@ namespace LawnEmpire.Editor.QA
                 return;
             }
 
-            LawnEmpireQaAssertions.RequirePersistedProfile(run);
-            if (run.companyHubLoadCount != 3)
+            if (IsMilestone3B1(run))
             {
-                throw new InvalidOperationException(
-                    $"Expected three total CompanyHub loads after persistence restart; observed {run.companyHubLoadCount}.");
+                CompanyHubController hub = LawnEmpireQaAssertions.RequireCompanyHub(
+                    false,
+                    run.rewardedCash,
+                    run.rewardedReputation);
+                PlayerProfile profile = GameAppController.Instance.Profile;
+                JobProgress job2 = profile.FindJobProgress(Milestone3B1Builder.Job2Id);
+                if (!profile.HasCompleted(JobId) ||
+                    job2 == null ||
+                    !job2.Completed ||
+                    !job2.FirstCompletionRewardClaimed ||
+                    job2.BestStars != run.persistedBestStars ||
+                    !Mathf.Approximately(job2.BestCompletionTimeSeconds, run.persistedBestTime) ||
+                    !Mathf.Approximately(job2.BestEfficiencyDistance, run.persistedBestDistance) ||
+                    !hub.SecondJobButton.interactable ||
+                    run.companyHubLoadCount != 4)
+                {
+                    throw new InvalidOperationException(
+                        "Boot reload did not preserve both job records, Job 2 best metrics, rewards, or unlock state.");
+                }
+            }
+            else
+            {
+                LawnEmpireQaAssertions.RequirePersistedProfile(run);
+                if (run.companyHubLoadCount != 3)
+                {
+                    throw new InvalidOperationException(
+                        $"Expected three total CompanyHub loads after persistence restart; observed {run.companyHubLoadCount}.");
+                }
             }
 
             run.persistencePassed = true;
@@ -1010,7 +1373,11 @@ namespace LawnEmpire.Editor.QA
             run.stateStep = 1;
             string buildDirectory = Path.Combine(Path.GetTempPath(), "LawnEmpire-QA", run.runId);
             Directory.CreateDirectory(buildDirectory);
-            string apkPath = Path.Combine(buildDirectory, "LawnEmpire-Milestone3A-Development.apk");
+            string apkPath = Path.Combine(
+                buildDirectory,
+                IsMilestone3B1(run)
+                    ? "LawnEmpire-Milestone3B1-Development.apk"
+                    : "LawnEmpire-Milestone3A-Development.apk");
             if (File.Exists(apkPath))
             {
                 File.Delete(apkPath);
@@ -1020,13 +1387,22 @@ namespace LawnEmpire.Editor.QA
             Save(run, true);
             BuildPlayerOptions options = new BuildPlayerOptions
             {
-                scenes = new[]
-                {
-                    VerticalSliceFoundationBuilder.BootScenePath,
-                    VerticalSliceFoundationBuilder.CompanyHubScenePath,
-                    VerticalSliceFoundationBuilder.JobScenePath,
-                    VerticalSliceFoundationBuilder.PrototypeScenePath
-                },
+                scenes = IsMilestone3B1(run)
+                    ? new[]
+                    {
+                        VerticalSliceFoundationBuilder.BootScenePath,
+                        VerticalSliceFoundationBuilder.CompanyHubScenePath,
+                        VerticalSliceFoundationBuilder.JobScenePath,
+                        Milestone3B1Builder.Job2ScenePath,
+                        VerticalSliceFoundationBuilder.PrototypeScenePath
+                    }
+                    : new[]
+                    {
+                        VerticalSliceFoundationBuilder.BootScenePath,
+                        VerticalSliceFoundationBuilder.CompanyHubScenePath,
+                        VerticalSliceFoundationBuilder.JobScenePath,
+                        VerticalSliceFoundationBuilder.PrototypeScenePath
+                    },
                 locationPathName = apkPath,
                 target = BuildTarget.Android,
                 options = BuildOptions.Development
@@ -1073,7 +1449,8 @@ namespace LawnEmpire.Editor.QA
             run.gitStatus = RunGit("status --short");
             run.filesModifiedDuringQa = CompareTrackedFiles(run.initialFileHashes);
             run.finishTimeUtc = UtcNow();
-            Transition(run, LawnEmpireQaState.Completed, "Milestone 3A autonomous QA completed successfully.");
+            string milestone = string.IsNullOrWhiteSpace(run.milestone) ? "3A" : run.milestone;
+            Transition(run, LawnEmpireQaState.Completed, $"Milestone {milestone} autonomous QA completed successfully.");
             run.status = "Completed";
             run.cleanupComplete = true;
             FinishCurrentState(run, "Passed", run.statusMessage);
@@ -1174,6 +1551,126 @@ namespace LawnEmpire.Editor.QA
             return new Vector3(x, y, z);
         }
 
+        private static void DriveTrimmer(
+            LawnEmpireQaRun run,
+            EdgeTrimmingTaskController task,
+            EdgeTrimDetector detector)
+        {
+            TrimmerMovementController movement = Object.FindFirstObjectByType<TrimmerMovementController>();
+            VirtualJoystickInputSource joystick = Object.FindFirstObjectByType<VirtualJoystickInputSource>();
+            if (movement == null || joystick == null || EventSystem.current == null || !movement.InputEnabled)
+            {
+                throw new InvalidOperationException("Autonomous trimmer driver could not find the normal gameplay input boundary.");
+            }
+
+            EdgeState state = detector.State;
+            if (state.IsComplete || task.IsComplete)
+            {
+                StopJoystick();
+                return;
+            }
+
+            int targetIndex;
+            if (run.stateStep > 0)
+            {
+                targetIndex = FindNearestUntrimmedSegment(state, movement.transform.position);
+                if (targetIndex < 0)
+                {
+                    StopJoystick();
+                    return;
+                }
+
+                run.waypointIndex = targetIndex;
+            }
+            else
+            {
+                while (run.waypointIndex < state.SegmentCount && state.IsTrimmed(run.waypointIndex))
+                {
+                    run.waypointIndex++;
+                }
+            }
+
+            if (run.stateStep == 0 && run.waypointIndex >= state.SegmentCount)
+            {
+                run.stateStep = 1;
+                run.waypointIndex = FindNearestUntrimmedSegment(state, movement.transform.position);
+                Save(run, false);
+                StopJoystick();
+                return;
+            }
+
+            int startIndex = run.waypointIndex;
+            EdgeSegment start = state.GetSegment(startIndex);
+            targetIndex = startIndex;
+            if (run.stateStep == 0)
+            {
+                bool startsPath = startIndex == 0 ||
+                                  state.GetSegment(startIndex - 1).PathIndex != start.PathIndex;
+                int lookAhead = startsPath ? 2 : 8;
+                while (targetIndex + 1 < state.SegmentCount &&
+                       targetIndex - startIndex < lookAhead)
+                {
+                    EdgeSegment next = state.GetSegment(targetIndex + 1);
+                    if (next.PathIndex != start.PathIndex ||
+                        Vector3.Dot(start.Tangent, next.Tangent) < 0.99f)
+                    {
+                        break;
+                    }
+
+                    targetIndex++;
+                }
+            }
+
+            Vector3 target = state.GetSegment(targetIndex).Position;
+            Vector3 delta = target - movement.transform.position;
+            Vector2 direction = new Vector2(delta.x, delta.z);
+            float arrivalDistance = run.stateStep == 0 ? 0.75f : 0.35f;
+            if (direction.magnitude < arrivalDistance)
+            {
+                EdgeSegment segment = state.GetSegment(targetIndex);
+                if (run.stateStep == 0)
+                {
+                    run.waypointIndex = targetIndex + 1;
+                }
+
+                direction = new Vector2(segment.Tangent.x, segment.Tangent.z);
+            }
+
+            RectTransform background = joystick.GetComponent<RectTransform>();
+            float radius = Mathf.Min(background.rect.width, background.rect.height) * 0.45f;
+            float strength = Mathf.Clamp(direction.magnitude / 5f, 0.2f, 1f);
+            Vector3 worldPoint = background.TransformPoint(direction.normalized * strength * radius);
+            PointerEventData pointer = new PointerEventData(EventSystem.current)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, worldPoint)
+            };
+            joystick.OnDrag(pointer);
+        }
+
+        private static int FindNearestUntrimmedSegment(EdgeState state, Vector3 position)
+        {
+            int nearest = -1;
+            float bestSqrDistance = float.MaxValue;
+            for (int index = 0; index < state.SegmentCount; index++)
+            {
+                if (state.IsTrimmed(index))
+                {
+                    continue;
+                }
+
+                Vector3 delta = state.GetSegment(index).Position - position;
+                delta.y = 0f;
+                float sqrDistance = delta.sqrMagnitude;
+                if (sqrDistance < bestSqrDistance)
+                {
+                    nearest = index;
+                    bestSqrDistance = sqrDistance;
+                }
+            }
+
+            return nearest;
+        }
+
         private static void StopJoystick()
         {
             VirtualJoystickInputSource joystick = Object.FindFirstObjectByType<VirtualJoystickInputSource>();
@@ -1208,6 +1705,10 @@ namespace LawnEmpire.Editor.QA
             else if (run.activeScene == JobSceneName)
             {
                 run.jobSceneLoadCount++;
+            }
+            else if (run.activeScene == "Job_Residential_02")
+            {
+                run.job2SceneLoadCount++;
             }
         }
 
@@ -1432,9 +1933,26 @@ namespace LawnEmpire.Editor.QA
 
         private static string ProjectRoot => Path.GetFullPath(Path.GetDirectoryName(Application.dataPath));
 
-        private static string BuilderFingerprint()
+        private static void BuildMilestone(LawnEmpireQaRun run)
         {
-            string[] assetPaths =
+            if (IsMilestone3B1(run))
+            {
+                Milestone3B1Builder.BuildFromCommandLine();
+            }
+            else
+            {
+                VerticalSliceFoundationBuilder.BuildFromCommandLine();
+            }
+        }
+
+        private static bool IsMilestone3B1(LawnEmpireQaRun run)
+        {
+            return string.Equals(run?.milestone, "3B1", StringComparison.Ordinal);
+        }
+
+        private static string BuilderFingerprint(bool milestone3B1)
+        {
+            List<string> assetPaths = new List<string>
             {
                 VerticalSliceFoundationBuilder.BootScenePath,
                 VerticalSliceFoundationBuilder.CompanyHubScenePath,
@@ -1448,6 +1966,15 @@ namespace LawnEmpire.Editor.QA
                 "Assets/_Game/Data/VerticalSlice/JobCatalog.asset",
                 "Assets/_Game/Data/VerticalSlice/CompanyProgression.asset"
             };
+            if (milestone3B1)
+            {
+                assetPaths.Add(Milestone3B1Builder.Job2ScenePath);
+                assetPaths.Add("Assets/_Game/Data/Milestone3B1/Job_Residential_02.asset");
+                assetPaths.Add("Assets/_Game/Data/Milestone3B1/EdgePaths_OakviewCurbside.asset");
+                assetPaths.Add("Assets/_Game/Data/Milestone3B1/TrimmerConfig.asset");
+                assetPaths.Add("Assets/_Game/Data/Milestone3B1/Tool_Mower.asset");
+                assetPaths.Add("Assets/_Game/Data/Milestone3B1/Tool_StringTrimmer.asset");
+            }
             StringBuilder signature = new StringBuilder(32768);
             foreach (string path in assetPaths)
             {
@@ -1465,13 +1992,17 @@ namespace LawnEmpire.Editor.QA
                 signature.Append("build|").Append(scene.path).Append('|').Append(scene.enabled).AppendLine();
             }
 
-            string[] scenePaths =
+            List<string> scenePaths = new List<string>
             {
                 VerticalSliceFoundationBuilder.BootScenePath,
                 VerticalSliceFoundationBuilder.CompanyHubScenePath,
                 VerticalSliceFoundationBuilder.JobScenePath,
                 VerticalSliceFoundationBuilder.PrototypeScenePath
             };
+            if (milestone3B1)
+            {
+                scenePaths.Insert(3, Milestone3B1Builder.Job2ScenePath);
+            }
             foreach (string path in scenePaths)
             {
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
@@ -1520,17 +2051,21 @@ namespace LawnEmpire.Editor.QA
             }
         }
 
-        private static bool ValidateBuildScenes()
+        private static bool ValidateBuildScenes(bool milestone3B1)
         {
-            string[] required =
+            List<string> required = new List<string>
             {
                 VerticalSliceFoundationBuilder.BootScenePath,
                 VerticalSliceFoundationBuilder.CompanyHubScenePath,
                 VerticalSliceFoundationBuilder.JobScenePath,
                 VerticalSliceFoundationBuilder.PrototypeScenePath
             };
+            if (milestone3B1)
+            {
+                required.Insert(3, Milestone3B1Builder.Job2ScenePath);
+            }
             EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
-            for (int index = 0; index < required.Length; index++)
+            for (int index = 0; index < required.Count; index++)
             {
                 if (scenes.Length <= index || !scenes[index].enabled || scenes[index].path != required[index])
                 {
@@ -1540,7 +2075,10 @@ namespace LawnEmpire.Editor.QA
             }
 
             string[] names = required.Select(path => Path.GetFileNameWithoutExtension(path)).ToArray();
-            if (!names.SequenceEqual(new[] { BootSceneName, CompanyHubSceneName, JobSceneName, PrototypeSceneName }))
+            string[] expected = milestone3B1
+                ? new[] { BootSceneName, CompanyHubSceneName, JobSceneName, "Job_Residential_02", PrototypeSceneName }
+                : new[] { BootSceneName, CompanyHubSceneName, JobSceneName, PrototypeSceneName };
+            if (!names.SequenceEqual(expected))
             {
                 throw new InvalidOperationException("Required Build Settings scene names are invalid.");
             }

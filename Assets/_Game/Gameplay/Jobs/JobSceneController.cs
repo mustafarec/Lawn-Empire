@@ -2,6 +2,7 @@ using LawnEmpire.Data.Jobs;
 using LawnEmpire.Gameplay.Lawn;
 using LawnEmpire.Gameplay.Player;
 using LawnEmpire.Gameplay.Tools;
+using LawnEmpire.Gameplay.Trimming;
 using LawnEmpire.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -14,13 +15,17 @@ namespace LawnEmpire.Gameplay.Jobs
         [SerializeField] private PrototypeGameFlow mowingFlow;
         [SerializeField] private LawnGridController lawn;
         [SerializeField] private MowerMovementController mower;
+        [SerializeField] private JobTaskCoordinator taskCoordinator;
+        [SerializeField] private MowingJobTaskController mowingTask;
+        [SerializeField] private EdgeTrimmingTaskController trimmingTask;
+        [SerializeField] private IsometricFollowCamera followCamera;
         [SerializeField] private JobHudController jobHud;
         [SerializeField] private JobResultUIController resultUi;
+        [SerializeField] private bool legacyConfiguration;
 
         private GameAppController _app;
         private JobSession _session;
-        private Vector3 _lastMowerPosition;
-        private float _manualProgress;
+        private Vector3 _lastToolPosition;
         private bool _resultPresented;
         private bool _transitionRequested;
 
@@ -32,10 +37,41 @@ namespace LawnEmpire.Gameplay.Jobs
             jobHud != null &&
             jobHud.IsConfigured &&
             resultUi != null &&
-            resultUi.IsConfigured;
+            resultUi.IsConfigured &&
+            (legacyConfiguration ||
+             (taskCoordinator != null &&
+              taskCoordinator.IsConfigured &&
+              mowingTask != null &&
+              followCamera != null));
         public JobDefinition SceneJob => sceneJob;
         public JobSession Session => _session;
+        public JobTaskCoordinator TaskCoordinator => taskCoordinator;
         public JobResultUIController ResultUi => resultUi;
+
+        public void Configure(
+            JobDefinition job,
+            PrototypeGameFlow flow,
+            LawnGridController lawnController,
+            MowerMovementController mowerController,
+            JobTaskCoordinator coordinator,
+            MowingJobTaskController mowTask,
+            EdgeTrimmingTaskController trimTask,
+            IsometricFollowCamera camera,
+            JobHudController hud,
+            JobResultUIController result)
+        {
+            sceneJob = job;
+            mowingFlow = flow;
+            lawn = lawnController;
+            mower = mowerController;
+            taskCoordinator = coordinator;
+            mowingTask = mowTask;
+            trimmingTask = trimTask;
+            followCamera = camera;
+            jobHud = hud;
+            resultUi = result;
+            legacyConfiguration = false;
+        }
 
         public void Configure(
             JobDefinition job,
@@ -51,6 +87,7 @@ namespace LawnEmpire.Gameplay.Jobs
             mower = mowerController;
             jobHud = hud;
             resultUi = result;
+            legacyConfiguration = true;
         }
 
         private void Start()
@@ -70,8 +107,7 @@ namespace LawnEmpire.Gameplay.Jobs
                 return;
             }
 
-            if (_app.SelectedJob == null ||
-                _app.SelectedJob.StableId != sceneJob.StableId)
+            if (_app.SelectedJob == null || _app.SelectedJob.StableId != sceneJob.StableId)
             {
                 Debug.LogWarning("Job scene did not receive a valid selected job; returning to Company Hub.", this);
                 SceneManager.LoadScene(_app.CompanyHubSceneName);
@@ -79,14 +115,21 @@ namespace LawnEmpire.Gameplay.Jobs
             }
 
             mowingFlow.SetPrototypeCompletionPresentation(false);
-            mowingFlow.CompletionThresholdReached += HandleThresholdReached;
-            mowingFlow.CompletionPresented += HandleCompletionPresented;
+            mowingFlow.CompletionThresholdReached += HandleMowingThreshold;
+            taskCoordinator.TaskActivated += HandleTaskActivated;
+            taskCoordinator.TaskCompleted += HandleTaskCompleted;
+            taskCoordinator.AllTasksCompleted += HandleAllTasksCompleted;
             resultUi.ReplayRequested += HandleReplayRequested;
             resultUi.ReturnRequested += HandleReturnRequested;
+
             _session = _app.StartSelectedJob();
+            _session.ConfigureRequiredTasks(sceneJob.RequiredTasks.Length);
             _session.Start(Time.realtimeSinceStartupAsDouble);
-            _lastMowerPosition = mower.transform.position;
             jobHud.Initialize(sceneJob);
+            if (!taskCoordinator.Begin(new ToolRuntimeContext(_session, _app.TrackDevelopmentEvent)))
+            {
+                Debug.LogError("Job task coordinator could not start.", this);
+            }
         }
 
         private void Update()
@@ -96,12 +139,31 @@ namespace LawnEmpire.Gameplay.Jobs
                 return;
             }
 
-            Vector3 position = mower.transform.position;
-            Vector3 delta = position - _lastMowerPosition;
-            delta.y = 0f;
-            _session.Tick(Time.realtimeSinceStartupAsDouble, delta.magnitude);
-            _lastMowerPosition = position;
-            jobHud.UpdateMetrics(_session.ElapsedActiveSeconds, _session.MowerTravelDistance);
+            IJobTaskController task = taskCoordinator.CurrentTask;
+            Transform target = task?.FollowTarget;
+            float mowerDelta = 0f;
+            float trimmerDelta = 0f;
+            if (target != null)
+            {
+                Vector3 delta = target.position - _lastToolPosition;
+                delta.y = 0f;
+                if (sceneJob.RequiredTasks[taskCoordinator.CurrentTaskIndex].TaskType == JobTaskType.MowLawn)
+                {
+                    mowerDelta = delta.magnitude;
+                }
+                else
+                {
+                    trimmerDelta = delta.magnitude;
+                }
+
+                _lastToolPosition = target.position;
+            }
+
+            _session.Tick(Time.realtimeSinceStartupAsDouble, mowerDelta, trimmerDelta);
+            jobHud.UpdateMetrics(
+                _session.ElapsedActiveSeconds,
+                _session.MowerTravelDistance + _session.TrimmerTravelDistance);
+            jobHud.UpdateProgress(task?.NormalizedProgress ?? 0f, taskCoordinator.OverallProgress);
         }
 
         private void OnApplicationPause(bool paused)
@@ -115,47 +177,48 @@ namespace LawnEmpire.Gameplay.Jobs
             {
                 _session.Pause(Time.realtimeSinceStartupAsDouble);
             }
-            else if (!_resultPresented)
+            else if (!_resultPresented && taskCoordinator.CurrentTask?.IsActive == true)
             {
                 _session.Resume(Time.realtimeSinceStartupAsDouble);
-                _lastMowerPosition = mower.transform.position;
+                _lastToolPosition = taskCoordinator.CurrentTask.FollowTarget.position;
             }
         }
 
-        private void OnDestroy()
+        private void HandleMowingThreshold(float progress)
         {
-            if (mowingFlow != null)
-            {
-                mowingFlow.CompletionThresholdReached -= HandleThresholdReached;
-                mowingFlow.CompletionPresented -= HandleCompletionPresented;
-            }
-
-            if (resultUi != null)
-            {
-                resultUi.ReplayRequested -= HandleReplayRequested;
-                resultUi.ReturnRequested -= HandleReturnRequested;
-            }
-
-            if (!_resultPresented && _app != null)
-            {
-                _app.AbandonActiveJob();
-            }
+            _app?.MarkThresholdReached();
         }
 
-        private void HandleThresholdReached(float manualProgress)
+        private void HandleTaskActivated(int index, IJobTaskController task)
         {
-            if (_session == null || _session.State != JobSessionState.Active)
+            if (_session.State == JobSessionState.Paused)
             {
-                return;
+                _session.Resume(Time.realtimeSinceStartupAsDouble);
             }
 
-            _manualProgress = manualProgress;
+            if (task.FollowTarget != null)
+            {
+                _lastToolPosition = task.FollowTarget.position;
+                followCamera.SetFollowTarget(task.FollowTarget);
+            }
+
+            jobHud.SetTask(
+                task.DisplayName,
+                index,
+                taskCoordinator.TaskCount,
+                task.Tool == null ? "Tool" : task.Tool.HudLabel,
+                task.NormalizedProgress,
+                taskCoordinator.OverallProgress);
+        }
+
+        private void HandleTaskCompleted(int index, IJobTaskController task)
+        {
+            _session.MarkTaskCompleted();
             _session.Pause(Time.realtimeSinceStartupAsDouble);
-            jobHud.SetVisible(false);
-            _app.MarkThresholdReached();
+            jobHud.ShowTransition(task.DisplayName);
         }
 
-        private void HandleCompletionPresented()
+        private void HandleAllTasksCompleted()
         {
             if (_resultPresented || _session == null)
             {
@@ -164,7 +227,7 @@ namespace LawnEmpire.Gameplay.Jobs
 
             _session.Complete(
                 Time.realtimeSinceStartupAsDouble,
-                _manualProgress,
+                mowingTask.ManualProgress,
                 lawn.Grid.Progress);
             JobResult result = _app.CompleteActiveJob();
             if (result == null || !result.IsValid)
@@ -174,6 +237,7 @@ namespace LawnEmpire.Gameplay.Jobs
             }
 
             _resultPresented = true;
+            jobHud.SetVisible(false);
             resultUi.Show(result);
             _app.MarkResultViewed();
         }
@@ -199,6 +263,32 @@ namespace LawnEmpire.Gameplay.Jobs
 
             _transitionRequested = true;
             SceneManager.LoadSceneAsync(_app.CompanyHubSceneName, LoadSceneMode.Single);
+        }
+
+        private void OnDestroy()
+        {
+            if (mowingFlow != null)
+            {
+                mowingFlow.CompletionThresholdReached -= HandleMowingThreshold;
+            }
+
+            if (taskCoordinator != null)
+            {
+                taskCoordinator.TaskActivated -= HandleTaskActivated;
+                taskCoordinator.TaskCompleted -= HandleTaskCompleted;
+                taskCoordinator.AllTasksCompleted -= HandleAllTasksCompleted;
+            }
+
+            if (resultUi != null)
+            {
+                resultUi.ReplayRequested -= HandleReplayRequested;
+                resultUi.ReturnRequested -= HandleReturnRequested;
+            }
+
+            if (!_resultPresented && _app != null)
+            {
+                _app.AbandonActiveJob();
+            }
         }
     }
 }

@@ -15,6 +15,8 @@ namespace LawnEmpire.Gameplay.Jobs
         public int BestStars { get; internal set; }
         public float BestCompletionTimeSeconds { get; internal set; } = -1f;
         public float BestMowerDistance { get; internal set; } = -1f;
+        public float BestTrimmerDistance { get; internal set; } = -1f;
+        public float BestEfficiencyDistance { get; internal set; } = -1f;
         public bool FirstCompletionRewardClaimed { get; internal set; }
         public string LastRewardedRunId { get; internal set; } = string.Empty;
     }
@@ -86,6 +88,29 @@ namespace LawnEmpire.Gameplay.Jobs
             bool firstCompletionRewardClaimed,
             string lastRewardedRunId)
         {
+            RestoreJobProgress(
+                jobId,
+                completed,
+                bestStars,
+                bestCompletionTimeSeconds,
+                bestMowerDistance,
+                -1f,
+                bestMowerDistance,
+                firstCompletionRewardClaimed,
+                lastRewardedRunId);
+        }
+
+        internal void RestoreJobProgress(
+            string jobId,
+            bool completed,
+            int bestStars,
+            float bestCompletionTimeSeconds,
+            float bestMowerDistance,
+            float bestTrimmerDistance,
+            float bestEfficiencyDistance,
+            bool firstCompletionRewardClaimed,
+            string lastRewardedRunId)
+        {
             if (string.IsNullOrWhiteSpace(jobId))
             {
                 return;
@@ -96,6 +121,8 @@ namespace LawnEmpire.Gameplay.Jobs
             progress.BestStars = Math.Max(0, Math.Min(3, bestStars));
             progress.BestCompletionTimeSeconds = bestCompletionTimeSeconds < 0f ? -1f : bestCompletionTimeSeconds;
             progress.BestMowerDistance = bestMowerDistance < 0f ? -1f : bestMowerDistance;
+            progress.BestTrimmerDistance = bestTrimmerDistance < 0f ? -1f : bestTrimmerDistance;
+            progress.BestEfficiencyDistance = bestEfficiencyDistance < 0f ? -1f : bestEfficiencyDistance;
             progress.FirstCompletionRewardClaimed = firstCompletionRewardClaimed;
             progress.LastRewardedRunId = lastRewardedRunId ?? string.Empty;
         }

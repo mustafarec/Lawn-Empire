@@ -111,3 +111,11 @@ Use this log for decisions that affect future implementation. Add the date, stat
 - **Context:** The first vertical slice must prove that the stable mowing prototype can support a repeatable offline company-progression loop without adding later tools or live services.
 - **Decision:** Keep `Prototype_Mowing` as a regression scene; use stable-ID ScriptableObject job data, one narrow Boot-persistent application controller, monotonic active job sessions, deterministic star/reward rules, and a versioned JSON profile with temporary-write/backup recovery.
 - **Consequence:** One generated hub, customer, property, residential job, cash value, reputation track, measured result panel, and local development analytics logger are available. Future jobs can reuse the data boundaries, while employees, upgrades, neighborhoods, monetization, cloud, and production analytics remain deferred.
+
+## ADR-015: Milestone 3B1 ordered tasks and logical edge state
+
+- **Date:** 2026-07-27
+- **Status:** Accepted
+- **Context:** The second commercial job must combine the proven mower with a mobile edge-trimming task without hard-coded scene sequencing or per-segment behaviours.
+- **Decision:** Keep ordered task/tool content in `JobDefinition`, coordinate one active task through narrow runtime interfaces, represent edging as deterministic flat logical state with a prebuilt spatial lookup, and render it with one replaceable shared-material mesh. Score multi-task efficiency as visible total tool travel and derive Job 2 unlock from stable saved Job 1/reputation data.
+- **Consequence:** Job 1 and `Prototype_Mowing` remain reusable; version 3 saves migrate version 2 records; the generated Job 2 scene supports mowing-to-trimming in one property. Pressure washing, authored production visuals, and final balance stay deferred.

@@ -23,6 +23,35 @@ namespace LawnEmpire.Gameplay.Jobs
             float manualLawnProgress,
             float finalLawnProgress,
             bool completed)
+            : this(
+                runId,
+                jobId,
+                startTimestamp,
+                completionTimestamp,
+                elapsedActiveSeconds,
+                mowerTravelDistance,
+                0f,
+                manualLawnProgress,
+                finalLawnProgress,
+                completed ? 1 : 0,
+                1,
+                completed)
+        {
+        }
+
+        public JobSessionSnapshot(
+            string runId,
+            string jobId,
+            double startTimestamp,
+            double completionTimestamp,
+            float elapsedActiveSeconds,
+            float mowerTravelDistance,
+            float trimmerTravelDistance,
+            float manualLawnProgress,
+            float finalLawnProgress,
+            int completedTaskCount,
+            int requiredTaskCount,
+            bool completed)
         {
             RunId = runId;
             JobId = jobId;
@@ -30,8 +59,11 @@ namespace LawnEmpire.Gameplay.Jobs
             CompletionTimestamp = completionTimestamp;
             ElapsedActiveSeconds = elapsedActiveSeconds;
             MowerTravelDistance = mowerTravelDistance;
+            TrimmerTravelDistance = trimmerTravelDistance;
             ManualLawnProgress = manualLawnProgress;
             FinalLawnProgress = finalLawnProgress;
+            CompletedTaskCount = Math.Max(0, completedTaskCount);
+            RequiredTaskCount = Math.Max(1, requiredTaskCount);
             Completed = completed;
         }
 
@@ -41,8 +73,13 @@ namespace LawnEmpire.Gameplay.Jobs
         public double CompletionTimestamp { get; }
         public float ElapsedActiveSeconds { get; }
         public float MowerTravelDistance { get; }
+        public float TrimmerTravelDistance { get; }
+        public float TotalToolDistance => MowerTravelDistance + TrimmerTravelDistance;
         public float ManualLawnProgress { get; }
         public float FinalLawnProgress { get; }
+        public int CompletedTaskCount { get; }
+        public int RequiredTaskCount { get; }
+        public bool AllTasksCompleted => Completed && CompletedTaskCount >= RequiredTaskCount;
         public bool Completed { get; }
     }
 
@@ -68,8 +105,19 @@ namespace LawnEmpire.Gameplay.Jobs
         public double CompletionTimestamp { get; private set; }
         public float ElapsedActiveSeconds { get; private set; }
         public float MowerTravelDistance { get; private set; }
+        public float TrimmerTravelDistance { get; private set; }
         public float ManualLawnProgress { get; private set; }
         public float FinalLawnProgress { get; private set; }
+        public int CompletedTaskCount { get; private set; }
+        public int RequiredTaskCount { get; private set; } = 1;
+
+        public void ConfigureRequiredTasks(int count)
+        {
+            if (State == JobSessionState.Selected)
+            {
+                RequiredTaskCount = Math.Max(1, count);
+            }
+        }
 
         public void Start(double monotonicTimestamp)
         {
@@ -85,13 +133,31 @@ namespace LawnEmpire.Gameplay.Jobs
 
         public void Tick(double monotonicTimestamp, float travelDistanceDelta)
         {
+            Tick(monotonicTimestamp, travelDistanceDelta, 0f);
+        }
+
+        public void Tick(double monotonicTimestamp, float mowerDistanceDelta, float trimmerDistanceDelta)
+        {
             if (State != JobSessionState.Active)
             {
                 return;
             }
 
             AddActiveTime(monotonicTimestamp);
-            MowerTravelDistance += Math.Max(0f, travelDistanceDelta);
+            MowerTravelDistance += Math.Max(0f, mowerDistanceDelta);
+            TrimmerTravelDistance += Math.Max(0f, trimmerDistanceDelta);
+        }
+
+        public bool MarkTaskCompleted()
+        {
+            if ((State != JobSessionState.Active && State != JobSessionState.Paused) ||
+                CompletedTaskCount >= RequiredTaskCount)
+            {
+                return false;
+            }
+
+            CompletedTaskCount++;
+            return true;
         }
 
         public void Pause(double monotonicTimestamp)
@@ -119,6 +185,16 @@ namespace LawnEmpire.Gameplay.Jobs
         public void Complete(double monotonicTimestamp, float manualProgress, float finalProgress)
         {
             if (State != JobSessionState.Active && State != JobSessionState.Paused)
+            {
+                return;
+            }
+
+            if (CompletedTaskCount == 0 && RequiredTaskCount == 1)
+            {
+                CompletedTaskCount = 1;
+            }
+
+            if (CompletedTaskCount < RequiredTaskCount)
             {
                 return;
             }
@@ -159,8 +235,11 @@ namespace LawnEmpire.Gameplay.Jobs
                 CompletionTimestamp,
                 ElapsedActiveSeconds,
                 MowerTravelDistance,
+                TrimmerTravelDistance,
                 ManualLawnProgress,
                 FinalLawnProgress,
+                CompletedTaskCount,
+                RequiredTaskCount,
                 State == JobSessionState.Completed);
         }
 

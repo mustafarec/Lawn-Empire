@@ -98,10 +98,7 @@ namespace LawnEmpire.Gameplay.Jobs
         public bool SelectJob(string jobId)
         {
             JobDefinition job = jobCatalog.FindById(jobId);
-            if (job == null ||
-                !job.IsConfigured ||
-                CompanyLevel < job.MinimumCompanyLevel ||
-                Profile.Reputation < job.MinimumReputation)
+            if (!JobUnlockRules.IsUnlocked(job, Profile, CompanyLevel))
             {
                 return false;
             }
@@ -110,6 +107,11 @@ namespace LawnEmpire.Gameplay.Jobs
             CurrentResult = null;
             Track(AnalyticsEvents.JobSelected, "job_id", job.StableId);
             return true;
+        }
+
+        public bool IsJobUnlocked(JobDefinition job)
+        {
+            return JobUnlockRules.IsUnlocked(job, Profile, CompanyLevel);
         }
 
         public JobSession StartSelectedJob()
@@ -138,6 +140,7 @@ namespace LawnEmpire.Gameplay.Jobs
             }
 
             int previousLevel = CompanyLevel;
+            bool[] previousUnlocks = CaptureUnlocks();
             CurrentResult = JobProgressionProcessor.Process(Profile, SelectedJob, ActiveSession.CreateSnapshot());
             if (!CurrentResult.IsValid)
             {
@@ -145,6 +148,10 @@ namespace LawnEmpire.Gameplay.Jobs
             }
 
             Track(AnalyticsEvents.JobCompleted, "job_id", SelectedJob.StableId);
+            if (SelectedJob.RequiredTasks.Length > 1)
+            {
+                Track(AnalyticsEvents.MultiTaskJobCompleted, "job_id", SelectedJob.StableId);
+            }
             if (CurrentResult.RewardApplied)
             {
                 UpdateCompanyLevel();
@@ -154,9 +161,16 @@ namespace LawnEmpire.Gameplay.Jobs
                 {
                     Track(AnalyticsEvents.CompanyLevelChanged, "level", CompanyLevel.ToString());
                 }
+
+                TrackNewUnlocks(previousUnlocks);
             }
 
             return CurrentResult;
+        }
+
+        public void TrackDevelopmentEvent(string eventName, string value)
+        {
+            Track(eventName, "value", value);
         }
 
         public void MarkThresholdReached()
@@ -224,6 +238,30 @@ namespace LawnEmpire.Gameplay.Jobs
             _analytics?.Track(
                 eventName,
                 new Dictionary<string, string>(1) { [key] = value ?? string.Empty });
+        }
+
+        private bool[] CaptureUnlocks()
+        {
+            JobDefinition[] jobs = jobCatalog.Jobs;
+            bool[] states = new bool[jobs.Length];
+            for (int index = 0; index < jobs.Length; index++)
+            {
+                states[index] = IsJobUnlocked(jobs[index]);
+            }
+
+            return states;
+        }
+
+        private void TrackNewUnlocks(bool[] previousUnlocks)
+        {
+            JobDefinition[] jobs = jobCatalog.Jobs;
+            for (int index = 0; index < jobs.Length && index < previousUnlocks.Length; index++)
+            {
+                if (!previousUnlocks[index] && IsJobUnlocked(jobs[index]))
+                {
+                    Track(AnalyticsEvents.JobUnlocked, "job_id", jobs[index].StableId);
+                }
+            }
         }
     }
 }

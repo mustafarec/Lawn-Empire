@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: StarCriteria_Residential_01
   m_EditorClassIdentifier: LawnEmpire.Runtime::LawnEmpire.Data.Jobs.JobStarCriteria
   parCompletionTimeSeconds: 150
-  parMowerDistance: 170
+  efficiencyDistanceTarget: 170

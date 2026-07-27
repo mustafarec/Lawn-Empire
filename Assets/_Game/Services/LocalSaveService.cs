@@ -35,7 +35,7 @@ namespace LawnEmpire.Services
 
     public sealed class JsonLocalSaveService : ILocalSaveService
     {
-        public const int CurrentSaveVersion = 2;
+        public const int CurrentSaveVersion = 3;
         public const string FileFormat = "lawn-empire-profile";
 
         private readonly string _backupPath;
@@ -207,6 +207,8 @@ namespace LawnEmpire.Services
         public int bestStars;
         public float bestCompletionTimeSeconds = -1f;
         public float bestMowerDistance = -1f;
+        public float bestTrimmerDistance = -1f;
+        public float bestEfficiencyDistance = -1f;
         public bool firstCompletionRewardClaimed;
         public string lastRewardedRunId;
     }
@@ -232,6 +234,8 @@ namespace LawnEmpire.Services
                     bestStars = progress.BestStars,
                     bestCompletionTimeSeconds = progress.BestCompletionTimeSeconds,
                     bestMowerDistance = progress.BestMowerDistance,
+                    bestTrimmerDistance = progress.BestTrimmerDistance,
+                    bestEfficiencyDistance = progress.BestEfficiencyDistance,
                     firstCompletionRewardClaimed = progress.FirstCompletionRewardClaimed,
                     lastRewardedRunId = progress.LastRewardedRunId
                 });
@@ -270,6 +274,8 @@ namespace LawnEmpire.Services
                     progress.bestStars,
                     progress.bestCompletionTimeSeconds,
                     progress.bestMowerDistance,
+                    progress.bestTrimmerDistance,
+                    progress.bestEfficiencyDistance,
                     progress.firstCompletionRewardClaimed,
                     progress.lastRewardedRunId);
             }
@@ -289,6 +295,22 @@ namespace LawnEmpire.Services
                     if (progress != null)
                     {
                         progress.lastRewardedRunId ??= string.Empty;
+                    }
+                }
+
+                dto.saveVersion = 2;
+                migrated = true;
+            }
+
+            if (dto.saveVersion == 2)
+            {
+                dto.jobProgress ??= new List<SaveJobProgressDto>();
+                foreach (SaveJobProgressDto progress in dto.jobProgress)
+                {
+                    if (progress != null)
+                    {
+                        progress.bestTrimmerDistance = -1f;
+                        progress.bestEfficiencyDistance = progress.bestMowerDistance;
                     }
                 }
 

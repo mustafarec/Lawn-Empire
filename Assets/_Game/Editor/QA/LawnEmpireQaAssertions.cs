@@ -115,7 +115,7 @@ namespace LawnEmpire.Editor.QA
             StarEvaluation expectedStars = JobScoringCalculator.Calculate(
                 true,
                 result.ElapsedActiveSeconds,
-                result.MowerTravelDistance,
+                result.EfficiencyDistance,
                 result.ParTimeSeconds,
                 result.DistanceTarget);
             if (result.StarsEarned != expectedStars.Stars ||
@@ -142,7 +142,7 @@ namespace LawnEmpire.Editor.QA
             Transform resultCard = controller.transform.Find(
                 "PrototypeUI/JobResultOverlay/SafeArea/ResultCard");
             if (resultCard == null ||
-                !ContainsText(resultCard, "100% Lawn Complete") ||
+                !ContainsText(resultCard, "All Tasks Complete") ||
                 !ContainsText(resultCard, "Active Time") ||
                 !ContainsText(resultCard, "Mower Distance") ||
                 !resultUi.ReturnButton.interactable)

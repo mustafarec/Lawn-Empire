@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: LawnEmpire.Runtime::LawnEmpire.Data.Jobs.JobCatalog
   jobs:
   - {fileID: 11400000, guid: 75e2440fe400d41478ac037ff6c65afe, type: 2}
+  - {fileID: 11400000, guid: b0b142c482521e14196c5a79f396b1ed, type: 2}

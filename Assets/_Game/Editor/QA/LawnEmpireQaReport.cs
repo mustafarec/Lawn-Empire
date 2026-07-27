@@ -44,7 +44,8 @@ namespace LawnEmpire.Editor.QA
         private static string BuildMarkdown(LawnEmpireQaRun run)
         {
             StringBuilder text = new StringBuilder(8192);
-            text.AppendLine("# Lawn Empire Milestone 3A Autonomous QA");
+            string milestone = string.IsNullOrWhiteSpace(run.milestone) ? "3A" : run.milestone;
+            text.Append("# Lawn Empire Milestone ").Append(milestone).AppendLine(" Autonomous QA");
             text.AppendLine();
             Append(text, "Run ID", run.runId);
             Append(text, "Status", run.status);
@@ -69,6 +70,13 @@ namespace LawnEmpire.Editor.QA
             Append(text, "Scoring", Pass(run.scoringPassed));
             Append(text, "Rewards", Pass(run.rewardsPassed));
             Append(text, "Save persistence", Pass(run.persistencePassed));
+            if (milestone == "3B1")
+            {
+                Append(text, "Job 2 initially locked", Pass(run.job2InitiallyLocked));
+                Append(text, "Job 2 unlocked", Pass(run.job2Unlocked));
+                Append(text, "Mowing to trimming transition", Pass(run.taskTransitionPassed));
+                Append(text, "Edge trimming", Pass(run.edgeTrimmingPassed));
+            }
             Append(text, "Editor settings restored", Pass(run.editorSettingsRestored));
             Append(text, "Clean profile", $"cash={run.cleanCash}, reputation={run.cleanReputation}");
             Append(text, "Rewarded profile", $"cash={run.rewardedCash}, reputation={run.rewardedReputation}");
@@ -93,6 +101,13 @@ namespace LawnEmpire.Editor.QA
             Append(text, "25-restart stress", RequiredTestResult(run, "RestartBoundaryFeedbackAndUiStressRemainStable"));
             Append(text, "Save round-trip", RequiredTestResult(run, "SaveSerializesAndDeserializesProfile"));
             Append(text, "Reward duplicate protection", RequiredTestResult(run, "DuplicateRunDoesNotApplyRewardsTwice"));
+            if (milestone == "3B1")
+            {
+                Append(text, "Clean Job 2 lock", RequiredTestResult(run, "CleanProfileShowsJobTwoLocked"));
+                Append(text, "Job 2 full result", RequiredTestResult(run, "JobTwoReachesOneResult"));
+                Append(text, "Replay resets tasks", RequiredTestResult(run, "ReplayResetsBothTasks"));
+                Append(text, "Builder runtime idempotency", RequiredTestResult(run, "BuilderOutputHasNoDuplicateRuntimeSystems"));
+            }
 
             text.AppendLine();
             text.AppendLine("## Android Development build");
@@ -143,6 +158,10 @@ namespace LawnEmpire.Editor.QA
                 text.AppendLine(run.failureStack);
                 text.AppendLine("```");
             }
+
+            text.AppendLine();
+            text.Append("MILESTONE ").Append(milestone).Append(" AUTONOMOUS QA ")
+                .AppendLine(run.status == "Completed" ? "PASSED" : "FAILED");
 
             return text.ToString();
         }

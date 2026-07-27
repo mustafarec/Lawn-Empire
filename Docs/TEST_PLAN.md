@@ -22,13 +22,17 @@ Keep lawn-job rules deterministic and testable while validating mobile interacti
 - Milestone 3A Edit Mode coverage verifies star hierarchy, deterministic first/repeat rewards, duplicate-run protection, best-result rules, company levels, invalid job IDs, negative reward clamping, paused timing, save creation/round-trip, corrupt recovery, and version migration.
 - Milestone 3A Play Mode coverage starts at Boot, loads the company hub, accepts the configured job, completes cleanup to logical 100%, applies one reward, replays without the first bonus, returns updated values to the hub, and reloads persisted progress after recreating the application root.
 - Vertical-slice builder validation runs twice in one Editor process and checks generated data, scene roots, required references, one EventSystem per interactive scene, the 97% threshold, commercial-vs-prototype completion separation, missing scripts, and Build Settings order.
+- Milestone 3B1 Edit Mode coverage adds 18 deterministic checks for edge state/regions/reset/threshold, ordered one-shot task progression, all-task completion, multi-task scoring, unlock/start rules, version 2 migration, Job 2 best results, worse replay, duplicate rewards, and invalid task data.
+- Milestone 3B1 Play Mode coverage adds 14 integration checks for clean locking, Job 1 unlock, single Job 2 start, mowing-first order, one trimmer activation, detector/input progress, one result, one reward, persistence, replay reset, two-card refresh, both regressions, and duplicate-free builder output.
+- Full autonomous QA is started through `LawnEmpireQaRunner.StartMilestone3B1FullQa()`. It captures six validated 1080x1920 states, runs both full test suites and existing stress cases, executes two builder runs, reloads through Boot, and builds an Android Development APK without user interaction.
 
 Run the scene generator before the Play Mode suite:
 
 1. **Tools > Lawn Empire > Build Mowing Prototype**
 2. **Tools > Lawn Empire > Build Vertical Slice Foundation**
-3. **Window > General > Test Runner**
-4. Run all Edit Mode tests, then all Play Mode tests.
+3. **Tools > Lawn Empire > Build Milestone 3B1**
+4. **Window > General > Test Runner**
+5. Run all Edit Mode tests, then all Play Mode tests.
 
 ## Manual verification matrix
 

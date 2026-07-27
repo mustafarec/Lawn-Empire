@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7931ff932ab8fa74cb04581796f38c3e, type: 3}
+  m_Name: EdgePaths_OakviewCurbside
+  m_EditorClassIdentifier: LawnEmpire.Runtime::LawnEmpire.Data.Jobs.EdgePathDefinition
+  paths:
+  - stableId: sidewalk
+    points:
+    - {x: -5.7, y: 0, z: -8.15}
+    - {x: 5.7, y: 0, z: -8.15}
+  - stableId: driveway
+    points:
+    - {x: 3.6, y: 0, z: -8.3}
+    - {x: 3.6, y: 0, z: 6.8}
+  - stableId: curb
+    points:
+    - {x: -5.7, y: 0, z: -7.75}
+    - {x: 5.7, y: 0, z: -7.75}
+  - stableId: flower_bed
+    points:
+    - {x: -4.2, y: 0, z: 6.7}
+    - {x: 1.8, y: 0, z: 6.7}
+  - stableId: fence_sections
+    points:
+    - {x: -5.7, y: 0, z: -1.5}
+    - {x: -5.7, y: 0, z: 5.5}
+    - {x: -3.7, y: 0, z: 5.5}
+  segmentLength: 0.45
+  completionThreshold: 0.95
