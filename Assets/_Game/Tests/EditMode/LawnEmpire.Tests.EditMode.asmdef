@@ -2,7 +2,8 @@
   "name": "LawnEmpire.Tests.EditMode",
   "rootNamespace": "LawnEmpire.Tests.EditMode",
   "references": [
-    "LawnEmpire.Runtime"
+    "LawnEmpire.Runtime",
+    "LawnEmpire.Editor"
   ],
   "includePlatforms": [
     "Editor"

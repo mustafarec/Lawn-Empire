@@ -64,6 +64,11 @@ namespace LawnEmpire.Editor
                 return;
             }
 
+            ResetLocalSaveForAutomation();
+        }
+
+        public static void ResetLocalSaveForAutomation()
+        {
             string path = Path.Combine(Application.persistentDataPath, SaveFileName);
             new JsonLocalSaveService(path).Delete();
             Debug.Log($"Reset Lawn Empire development save at {path}.");
