@@ -1,0 +1,7 @@
+{
+  "units": "metres", "scale": "1 Three.js unit = 1 Unity unit", "upAxis": "+Y", "forwardAxis": "+Z", "rootOrigin": "GroundContactReference",
+  "mainMachine": { "height": 0.88, "bodyWidth": 0.42, "bodyDepth": 0.37, "wheelDiameter": 0.252, "hoseReelDiameter": 0.28, "handleWidth": 0.3 },
+  "sprayGun": { "bodyLength": 0.32, "gripHeight": 0.184 },
+  "sprayWand": { "length": 0.7, "nozzleDiameter": 0.05 },
+  "readabilityAllowance": { "wheels": "10%", "handleThickness": "15%", "hoseThickness": "12%", "gunGripAndTrigger": "15%", "nozzle": "12%" }
+}

@@ -1,0 +1,12 @@
+{
+  "materials": [
+    { "name": "OrangePaintedPolymer", "color": "#ef6a24", "surface": "restrained coated polymer", "unity": "URP Lit, metallic 0.02, smoothness 0.60" },
+    { "name": "GraphitePolymer", "color": "#30353a", "surface": "main structural polymer", "unity": "URP Lit, metallic 0.05, smoothness 0.42" },
+    { "name": "MatteBlackRubber", "color": "#151719", "surface": "grips and bumper", "unity": "URP Lit, metallic 0, smoothness 0.14" },
+    { "name": "BrushedMetal", "color": "#a9b0b4", "surface": "wand and hubs", "unity": "URP Lit, metallic 0.72, smoothness 0.67" },
+    { "name": "DarkMechanicalMetal", "color": "#24282b", "surface": "pump, reel and mechanical interfaces", "unity": "URP Lit, metallic 0.65, smoothness 0.64" },
+    { "name": "HoseRubber", "color": "#202427", "surface": "high-pressure and power cable", "unity": "URP Lit, metallic 0, smoothness 0.24" },
+    { "name": "WheelRubber", "color": "#121416", "surface": "transport tyres", "unity": "URP Lit, metallic 0, smoothness 0.08" },
+    { "name": "WaterConnectionMetal", "color": "#7f969e", "surface": "water and pressure couplings", "unity": "URP Lit, metallic 0.84, smoothness 0.73" }
+  ]
+}

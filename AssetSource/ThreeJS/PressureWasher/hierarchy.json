@@ -1,0 +1,20 @@
+{
+  "root": {
+    "name": "PressureWasherRoot",
+    "children": [
+      { "name": "PresentationRoot", "children": [
+        { "name": "ChassisAssembly", "children": [
+          { "name": "MainFrame" }, { "name": "LowerBumper" }, { "name": "FrontServicePanel" }, { "name": "ServicePanelInset" },
+          { "name": "LeftWheel", "children": [{ "name": "LeftWheelHub" }, { "name": "LeftWheelCap" }] },
+          { "name": "RightWheel", "children": [{ "name": "RightWheelHub" }, { "name": "RightWheelCap" }] },
+          { "name": "WheelAxle" }, { "name": "HandlePivot", "children": [{ "name": "CarryHandle" }, { "name": "HandleLeftJoint" }, { "name": "HandleRightJoint" }] }
+        ] },
+        { "name": "PumpAssembly", "children": [{ "name": "MotorHousing" }, { "name": "PumpHousing" }, { "name": "VentLeft" }, { "name": "VentRight" }, { "name": "WaterInletSocket" }, { "name": "PressureOutletSocket" }] },
+        { "name": "HoseAssembly", "children": [{ "name": "HoseReelPivot", "children": [{ "name": "HoseReel" }, { "name": "HoseCoil" }, { "name": "ReelHandle" }] }, { "name": "HoseConnectionSocket" }] },
+        { "name": "SprayToolAssembly", "children": [{ "name": "SprayGun", "children": [{ "name": "RearGrip" }, { "name": "Trigger" }, { "name": "GunBody" }, { "name": "GunHoseSocket" }, { "name": "GunToWandSocket" }, { "name": "SprayWand", "children": [{ "name": "WandTube" }, { "name": "NozzleHead" }, { "name": "WaterSpraySocket" }] }, { "name": "SprayToolCollisionProxy" }] }] },
+        { "name": "CableStorageAssembly", "children": [{ "name": "PowerCableCoil" }, { "name": "CableHooks" }] }
+      ] },
+      { "name": "GroundContactReference" }, { "name": "CollisionProxy" }
+    ]
+  }
+}
