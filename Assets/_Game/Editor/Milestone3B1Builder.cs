@@ -41,6 +41,7 @@ namespace LawnEmpire.Editor
         public static void BuildFromCommandLine()
         {
             VerticalSliceFoundationBuilder.BuildFromCommandLine();
+            StringTrimmerAssetBuilder.BuildFromCommandLine();
             EnsureFolder(DataFolder);
             BuildData(
                 out JobDefinition job1,
@@ -380,9 +381,6 @@ namespace LawnEmpire.Editor
                 Object.DestroyImmediate(existing.gameObject);
             }
 
-            Material orange = RequireAsset<Material>("Assets/_Game/Art/Prototype/Mower.mat");
-            Material dark = RequireAsset<Material>("Assets/_Game/Art/Prototype/MowerDark.mat");
-            Material black = RequireAsset<Material>("Assets/_Game/Art/Prototype/MowerBlack.mat");
             Material grass = RequireAsset<Material>("Assets/_Game/Art/Prototype/Shrub.mat");
 
             GameObject gameplay = new GameObject("EdgeTrimmingGameplay");
@@ -402,15 +400,22 @@ namespace LawnEmpire.Editor
             TrimmerMovementController movement = trimmer.AddComponent<TrimmerMovementController>();
             movement.Configure(config, input);
 
-            Transform head = Primitive("CuttingHead", PrimitiveType.Cylinder, trimmer.transform, new Vector3(0f, -0.12f, 0.28f), new Vector3(0.38f, 0.04f, 0.38f), black).transform;
-            Transform guard = Primitive("ProtectiveGuard", PrimitiveType.Cube, trimmer.transform, new Vector3(0f, 0.02f, 0.16f), new Vector3(0.82f, 0.06f, 0.34f), dark).transform;
-            Transform shaft = Primitive("Shaft", PrimitiveType.Cylinder, trimmer.transform, new Vector3(0f, 0.72f, -0.18f), new Vector3(0.055f, 0.7f, 0.055f), dark).transform;
-            shaft.localRotation = Quaternion.Euler(28f, 0f, 0f);
-            Transform motor = Primitive("BatteryMotorHousing", PrimitiveType.Cube, trimmer.transform, new Vector3(0f, 1.42f, -0.55f), new Vector3(0.48f, 0.34f, 0.62f), orange).transform;
-            Transform grip = Primitive("HandleGrip", PrimitiveType.Cube, trimmer.transform, new Vector3(0f, 1.05f, -0.32f), new Vector3(0.52f, 0.1f, 0.12f), black).transform;
-            Transform shadow = Primitive("ContactShadow", PrimitiveType.Cylinder, trimmer.transform, new Vector3(0f, -0.22f, 0.05f), new Vector3(0.52f, 0.012f, 0.34f), black).transform;
+            GameObject visualPrefab = RequireAsset<GameObject>(StringTrimmerAssetBuilder.PrefabPath);
+            GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(visualPrefab, trimmer.transform);
+            visual.name = "StringTrimmerRoot";
+            visual.transform.localPosition = new Vector3(0f, -0.2f, 0.17f);
+            visual.transform.localRotation = Quaternion.identity;
+            visual.transform.localScale = Vector3.one;
+
+            Transform presentationRoot = RequireDescendant(visual.transform, "PresentationRoot");
+            Transform head = RequireDescendant(visual.transform, "CuttingHeadPivot");
+            Transform guard = RequireDescendant(visual.transform, "ProtectiveGuard");
+            Transform shaft = RequireDescendant(visual.transform, "LowerShaft");
+            Transform motor = RequireDescendant(visual.transform, "MotorHousing");
+            Transform grip = RequireDescendant(visual.transform, "RearGrip");
+            Transform ground = RequireDescendant(visual.transform, "GroundContactReference");
             TrimmerPresentation presentation = trimmer.AddComponent<TrimmerPresentation>();
-            presentation.Configure(head, guard, shaft, motor, grip, shadow);
+            presentation.Configure(head, guard, shaft, motor, grip, ground);
             EdgeTrimDetector detector = trimmer.AddComponent<EdgeTrimDetector>();
             detector.Configure(head, config, movement, visuals);
             taskController.Configure(
@@ -424,6 +429,19 @@ namespace LawnEmpire.Editor
                 RequireSingle<VirtualJoystickInputSource>(root.gameObject));
             gameplay.SetActive(false);
             MarkDirty(visuals, movement, presentation, detector, taskController);
+        }
+
+        private static Transform RequireDescendant(Transform root, string name)
+        {
+            foreach (Transform descendant in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (descendant.name == name)
+                {
+                    return descendant;
+                }
+            }
+
+            throw new InvalidOperationException($"Required String Trimmer transform missing: {name}");
         }
 
         private static void AddJob2PropertyPresentation(Transform root)

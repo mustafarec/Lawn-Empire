@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lawn Empire — String Trimmer Review</title>
+    <script>
+      const reviewParameters = new URLSearchParams(location.search);
+      if (reviewParameters.has("screenshot") || reviewParameters.get("capture") === "1") {
+        document.documentElement.classList.add("capture");
+      }
+    </script>
+    <style>
+      :root {
+        color: #f4f5f3;
+        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        background: #dfe3e2;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; overflow: hidden; }
+      canvas { display: block; }
+      .panel {
+        position: fixed;
+        z-index: 2;
+        border: 1px solid #ffffff24;
+        border-radius: 16px;
+        background: #171a1de8;
+        box-shadow: 0 14px 40px #15191c35;
+        backdrop-filter: blur(12px);
+      }
+      #toolbar {
+        left: 18px;
+        right: 18px;
+        bottom: 18px;
+        display: flex;
+        gap: 8px;
+        padding: 10px;
+        overflow-x: auto;
+      }
+      #hierarchy {
+        top: 18px;
+        right: 18px;
+        width: min(320px, calc(100vw - 36px));
+        max-height: calc(100vh - 110px);
+        overflow: auto;
+        padding: 16px;
+      }
+      h1 { margin: 0 0 3px; color: #fff; font-size: 16px; }
+      .subtitle { color: #aeb5b1; font-size: 12px; }
+      .tree { margin-top: 14px; border-top: 1px solid #ffffff15; padding-top: 10px; }
+      .tree-row {
+        padding: 3px 0 3px calc(var(--depth) * 13px);
+        color: #d9ddda;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .tree-row::before { content: "└"; margin-right: 7px; color: #ef6a24; }
+      button {
+        flex: 0 0 auto;
+        border: 1px solid #ffffff24;
+        border-radius: 10px;
+        padding: 9px 11px;
+        color: #e8eae7;
+        background: #292d30;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:hover, button.active { border-color: #ff955a; background: #e86420; color: #fff; }
+      .capture #toolbar, .capture #hierarchy { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <aside id="hierarchy" class="panel">
+      <h1>String Trimmer</h1>
+      <div class="subtitle">1 unit = 1 metre · Y up · Z forward</div>
+      <div id="hierarchy-list" class="tree"></div>
+    </aside>
+    <nav id="toolbar" class="panel" aria-label="Review controls">
+      <button data-preset="front-three-quarter">Front ¾</button>
+      <button data-preset="rear-three-quarter">Rear ¾</button>
+      <button data-preset="side">Side</button>
+      <button data-preset="top">Top</button>
+      <button data-preset="gameplay-isometric">Gameplay</button>
+      <button id="turntable">Turntable</button>
+      <button id="wireframe">Wireframe</button>
+    </nav>
+    <script type="module" src="/src/reviewScene.ts"></script>
+  </body>
+</html>

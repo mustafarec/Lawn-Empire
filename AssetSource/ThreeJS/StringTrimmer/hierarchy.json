@@ -1,0 +1,55 @@
+{
+  "asset": "Lawn Empire String Trimmer",
+  "coordinateConvention": {
+    "up": "+Y",
+    "forward": "+Z",
+    "unit": "metre",
+    "origin": "GroundContactReference"
+  },
+  "root": {
+    "name": "StringTrimmerRoot",
+    "children": [
+      {
+        "name": "PresentationRoot",
+        "children": [
+          {
+            "name": "RearAssembly",
+            "children": [
+              { "name": "BatteryPack", "children": [] },
+              { "name": "BatterySocket", "children": [] },
+              { "name": "MotorHousing", "children": [] },
+              { "name": "RearGrip", "children": [] },
+              { "name": "Trigger", "children": [] }
+            ]
+          },
+          {
+            "name": "ShaftAssembly",
+            "children": [
+              { "name": "UpperShaft", "children": [] },
+              { "name": "ShaftCoupling", "children": [] },
+              { "name": "LowerShaft", "children": [] },
+              { "name": "FrontAssistHandle", "children": [] }
+            ]
+          },
+          {
+            "name": "CuttingAssembly",
+            "children": [
+              {
+                "name": "CuttingHeadPivot",
+                "children": [
+                  { "name": "CuttingHead", "children": [] },
+                  { "name": "CuttingLineDisc", "children": [] },
+                  { "name": "ProtectiveGuard", "children": [] },
+                  { "name": "DebrisSocket", "children": [] }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      { "name": "GroundContactReference", "children": [] },
+      { "name": "CollisionProxy", "children": [] }
+    ]
+  }
+}
+

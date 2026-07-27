@@ -1,0 +1,28 @@
+{
+  "units": "metres",
+  "coordinateConvention": "Y up, Z forward",
+  "origin": "GroundContactReference",
+  "overall": {
+    "totalLength": 1.69,
+    "overallWidth": 0.444,
+    "overallHeight": 1.17,
+    "cuttingWidth": 0.38
+  },
+  "designTargets": {
+    "rearHousingLength": 0.38,
+    "shaftDiameter": 0.04,
+    "loopHandleWidth": 0.24,
+    "batteryPack": [0.18, 0.13, 0.1]
+  },
+  "clearances": {
+    "cuttingLineAboveGround": 0.087,
+    "cuttingHeadBottomAboveGround": 0.091,
+    "guardAboveGround": 0.16
+  },
+  "notes": [
+    "Overall width includes the protective guard; functional cutting width is 0.38 m.",
+    "The 0.04 m shaft target is represented by 0.04-0.042 m metal tubes.",
+    "Rounded housings and grips are slightly exaggerated for portrait-camera readability."
+  ]
+}
+

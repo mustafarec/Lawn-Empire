@@ -1,0 +1,80 @@
+{
+  "texturePolicy": "No external textures; identity is geometry, color and roughness driven.",
+  "materials": [
+    {
+      "name": "OrangePaintedPolymer",
+      "baseColorHex": "#EF6A24",
+      "metallic": 0.02,
+      "roughness": 0.38,
+      "clearcoat": 0.18,
+      "unityUrp": {
+        "shader": "Universal Render Pipeline/Lit",
+        "metallic": 0.02,
+        "smoothness": 0.62,
+        "surface": "Opaque"
+      }
+    },
+    {
+      "name": "GraphitePolymer",
+      "baseColorHex": "#30353A",
+      "metallic": 0.05,
+      "roughness": 0.58,
+      "unityUrp": {
+        "shader": "Universal Render Pipeline/Lit",
+        "metallic": 0.05,
+        "smoothness": 0.42,
+        "surface": "Opaque"
+      }
+    },
+    {
+      "name": "MatteBlackRubber",
+      "baseColorHex": "#151719",
+      "metallic": 0,
+      "roughness": 0.86,
+      "unityUrp": {
+        "shader": "Universal Render Pipeline/Lit",
+        "metallic": 0,
+        "smoothness": 0.14,
+        "surface": "Opaque"
+      }
+    },
+    {
+      "name": "BrushedMetal",
+      "baseColorHex": "#A9B0B4",
+      "metallic": 0.72,
+      "roughness": 0.32,
+      "unityUrp": {
+        "shader": "Universal Render Pipeline/Lit",
+        "metallic": 0.72,
+        "smoothness": 0.68,
+        "surface": "Opaque"
+      }
+    },
+    {
+      "name": "DarkMechanicalMetal",
+      "baseColorHex": "#24282B",
+      "metallic": 0.66,
+      "roughness": 0.34,
+      "unityUrp": {
+        "shader": "Universal Render Pipeline/Lit",
+        "metallic": 0.66,
+        "smoothness": 0.66,
+        "surface": "Opaque"
+      }
+    },
+    {
+      "name": "CuttingLine",
+      "baseColorHex": "#D8ED69",
+      "metallic": 0,
+      "roughness": 0.46,
+      "opacity": 0.82,
+      "unityUrp": {
+        "shader": "Universal Render Pipeline/Unlit",
+        "surface": "Transparent",
+        "alpha": 0.82,
+        "renderFace": "Both"
+      }
+    }
+  ]
+}
+

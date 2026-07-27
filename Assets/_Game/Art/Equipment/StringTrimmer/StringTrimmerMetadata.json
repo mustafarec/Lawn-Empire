@@ -1,0 +1,12 @@
+{
+  "source": "AssetSource/ThreeJS/StringTrimmer",
+  "sourceQuality": "FINAL APPROVED",
+  "unityUnitsPerMetre": 1.0,
+  "upAxis": "+Y",
+  "forwardAxis": "+Z",
+  "origin": "GroundContactReference",
+  "prefab": "Assets/_Game/Art/Equipment/StringTrimmer/StringTrimmer.prefab",
+  "lodTriangles": [13864, 5984, 1588],
+  "gameplayOwnership": "None; visual prefab only",
+  "collisionProxy": "Disabled authoring proxy; gameplay collider remains authoritative"
+}

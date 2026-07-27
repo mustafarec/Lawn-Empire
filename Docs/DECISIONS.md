@@ -119,3 +119,11 @@ Use this log for decisions that affect future implementation. Add the date, stat
 - **Context:** The second commercial job must combine the proven mower with a mobile edge-trimming task without hard-coded scene sequencing or per-segment behaviours.
 - **Decision:** Keep ordered task/tool content in `JobDefinition`, coordinate one active task through narrow runtime interfaces, represent edging as deterministic flat logical state with a prebuilt spatial lookup, and render it with one replaceable shared-material mesh. Score multi-task efficiency as visible total tool travel and derive Job 2 unlock from stable saved Job 1/reputation data.
 - **Consequence:** Job 1 and `Prototype_Mowing` remain reusable; version 3 saves migrate version 2 records; the generated Job 2 scene supports mowing-to-trimming in one property. Pressure washing, authored production visuals, and final balance stay deferred.
+
+## ADR-016: Native procedural String Trimmer translation
+
+- **Date:** 2026-07-27
+- **Status:** Accepted
+- **Context:** The approved procedural Three.js equipment design must replace only the temporary Milestone 3B1 visual without shipping a browser stack or transferring gameplay ownership into art.
+- **Decision:** Rebuild the source hierarchy with Editor-generated Unity meshes, six shared URP materials, three LODs, stable pivots, and a disabled authoring collision proxy. Keep the existing gameplay root and its movement, detector, collider, presentation adapter, scoring, save, analytics, and QA components authoritative.
+- **Consequence:** Regenerating Milestone 3B1 places exactly one native prefab while preserving cutting-head and ground alignment. No package or runtime web dependency is added; future visual refinement can replace the mesh/material contents behind the same stable prefab hierarchy.

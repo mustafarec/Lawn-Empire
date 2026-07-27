@@ -29,7 +29,15 @@ The values are clear prototype tuning, not final economy balance.
 
 One dynamic edge mesh represents all segments. Trimming changes only the affected four-vertex ranges. Normal trimming creates/destroys no objects and uses one shared material. The prototype geometry changes from a wider, irregular raised strip to a narrow, low clean border; it is intentionally replaceable.
 
-The trimmer reuses `MovementInputRouter` for joystick and keyboard input. Rigidbody movement, the bounded head detector, logical cutting, presentation, and UI are separate. Acceleration, speed, turning, and head radius are configured in `TrimmerConfig`. The generated procedural tool contains named cutting head, guard, shaft, battery/motor housing, grip, and contact-shadow transforms using existing shared materials.
+The trimmer reuses `MovementInputRouter` for joystick and keyboard input. Rigidbody movement, the bounded head detector, logical cutting, presentation, and UI are separate. Acceleration, speed, turning, and head radius are configured in `TrimmerConfig`.
+
+## Native String Trimmer art
+
+The approved procedural Three.js source under `AssetSource/ThreeJS/StringTrimmer` is translated by **Tools > Lawn Empire > Assets > Build String Trimmer** into the native `Assets/_Game/Art/Equipment/StringTrimmer/StringTrimmer.prefab`. The Editor-only builder uses Unity meshes and six shared URP materials; no Three.js, JavaScript, TypeScript, WebGL, browser runtime, texture, or external model package enters the player.
+
+The prefab retains the named presentation, rear, shaft, and cutting assemblies plus battery, handle, cutting-head, debris, ground-contact, and collision-proxy pivots. LOD0/LOD1/LOD2 contain approximately 13,864/5,984/1,588 rendered triangles. The art collision proxy is disabled authoring metadata: the existing `TrimmerTool` Rigidbody, collider, movement, trimming detector, task progress, scoring, rewards, save, analytics, and QA remain authoritative.
+
+`Milestone3B1Builder` places one prefab instance at a verified local offset that preserves the old ground reference and cutting-detector world position. `TrimmerPresentation` remains on the gameplay root to rotate the named cutting-head pivot; the art prefab has no `MonoBehaviour` and no runtime `Update`.
 
 ## Transition, HUD, scoring, and results
 
@@ -57,6 +65,6 @@ Run **Tools > Lawn Empire > Build Milestone 3B1**. The builder reuses the valida
 
 ## Known limitations and next integration
 
-The procedural trimmer, flat edge strips, and property primitives are readable placeholders. Final authored art, animation, sound, haptics, balance, accessibility/device review, and hardware profiling remain required. No FPS or zero-allocation claim is made without device profiling.
+The native trimmer is a faithful mobile-readable procedural translation, but its rounded housings and guard remain lower-detail than a final DCC-authored production model. The flat edge strips and property primitives remain placeholders. Final animation, sound, haptics, balance, accessibility/device review, and hardware profiling remain required. No FPS or zero-allocation claim is made without device profiling.
 
 Pressure washing is not implemented. A later milestone can add another `IJobTaskController`, task/tool definitions, metrics, presentation, and tests without putting its sequencing in a scene or UI controller.

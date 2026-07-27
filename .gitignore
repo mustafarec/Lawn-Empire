@@ -37,3 +37,7 @@ Thumbs.db
 
 # Asset Store tools are downloaded/generated locally
 /Assets/AssetStoreTools*
+
+# Editor-only temporary asset review scenes
+/Assets/_Game/Temp/
+/Assets/_Game/Temp.meta
